@@ -1,29 +1,23 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { StoreProvider } from "@/context/StoreContext";
+import { ToastViewport } from "@/components/ui/Primitives";
 
 export const metadata: Metadata = {
-  title: "Segaria",
-  description: "Website Segaria dibangun dengan Next.js",
+  title: "SEGARIA — Sistem Penjualan Toko Buah",
+  description:
+    "Aplikasi kasir (POS) dan manajemen stok toko buah SEGARIA.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}</body>
+    <html lang="id" className="h-full antialiased">
+      <body className="min-h-full bg-[#F6F8F7] text-[#14221A]">
+        <StoreProvider>
+          {children}
+          <ToastViewport />
+        </StoreProvider>
+      </body>
     </html>
   );
 }
