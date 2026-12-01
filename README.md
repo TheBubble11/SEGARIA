@@ -37,7 +37,7 @@ Aplikasi web kasir (point of sale) untuk toko buah. Dibuat untuk dua peran, **ka
 1. Clone repositori ini:
 
    ```bash
-   git clone <https://github.com/TheBubble11/SEGARIA.git>
+   git clone (https://github.com/TheBubble11/SEGARIA.git)
    cd SEGARIA
    ```
 
