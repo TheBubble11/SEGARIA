@@ -1,6 +1,3 @@
-## SEGARIA
-Website Fruit
-
 # Segaria
 
 Aplikasi web kasir (point of sale) untuk toko buah. Dibuat untuk dua peran, **kasir** dan **admin**, supaya pencatatan penjualan, stok, dan laporan toko bisa dikelola dalam satu tempat.
