@@ -75,7 +75,7 @@ SEGARIA/
 
 ## Desain
 
-Desain antarmuka dibuat di Figma. <!-- Tambahkan link Figma jika ingin dibagikan -->
+Desain antarmuka dibuat di Figma <https://www.figma.com/design/WcxfhyCzrhfewc3MjWIXP1/Untitled?node-id=0-1&t=RUmKhBVLshE5IQct-0>
 
 ## Lisensi
 
