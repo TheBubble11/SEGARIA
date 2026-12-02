@@ -1,0 +1,264 @@
+import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/server";
+import { getInitials, roundQuantity } from "@/lib/format";
+import type {
+  Fruit,
+  FruitCategory,
+  FruitUnit,
+  PaymentMethod,
+  StaffUser,
+  StoreSettings,
+  Transaction,
+  TransactionItem,
+  TransactionStatus,
+} from "@/types";
+
+export interface DbFruitRow {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  unit: string;
+  stock: number | string;
+  min_stock: number | string;
+  image_url: string | null;
+  updated_at: string;
+}
+
+export interface DbTransactionItemRow {
+  fruit_id: string | null;
+  name: string;
+  unit: string;
+  price: number;
+  quantity: number | string;
+  subtotal: number;
+}
+
+export interface DbTransactionRow {
+  id: string;
+  code: string;
+  cashier_name: string;
+  total_items: number;
+  subtotal: number;
+  total: number;
+  payment_method: string;
+  amount_paid: number;
+  change: number;
+  status: string;
+  created_at: string;
+  transaction_items?: DbTransactionItemRow[];
+}
+
+export interface DbProfileRow {
+  id: string;
+  name: string;
+  username: string;
+  role: string;
+  status: string;
+  last_login: string | null;
+}
+
+export function formatIsoTimestamp(iso: string) {
+  const dt = new Date(iso);
+  const shortDate = dt.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const fullDate = dt.toLocaleDateString("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+  const hh = String(dt.getHours()).padStart(2, "0");
+  const mm = String(dt.getMinutes()).padStart(2, "0");
+  return {
+    shortDate,
+    fullDate,
+    time: `${hh}.${mm}`,
+    updatedLabel: `${shortDate}, ${hh}.${mm}`,
+  };
+}
+
+export function mapDbProfile(row: DbProfileRow): StaffUser {
+  return {
+    id: row.id,
+    name: row.name,
+    initials: getInitials(row.name),
+    username: row.username,
+    role: row.role === "Admin" ? "Admin" : "Kasir",
+    status: row.status === "Aktif" ? "Aktif" : "Nonaktif",
+    lastLogin: row.last_login
+      ? formatIsoTimestamp(row.last_login).updatedLabel
+      : "-",
+  };
+}
+
+export function mapDbFruit(row: DbFruitRow): Fruit {
+  const { updatedLabel } = formatIsoTimestamp(row.updated_at);
+  return {
+    id: row.id,
+    name: row.name,
+    category: row.category as FruitCategory,
+    price: Number(row.price),
+    unit: row.unit as FruitUnit,
+    stock: roundQuantity(Number(row.stock)),
+    minStock: roundQuantity(Number(row.min_stock)),
+    image: row.image_url ?? undefined,
+    updatedAt: updatedLabel,
+  };
+}
+
+export function mapDbTransaction(row: DbTransactionRow): Transaction {
+  const { shortDate, fullDate, time } = formatIsoTimestamp(row.created_at);
+  const items: TransactionItem[] = (row.transaction_items ?? []).map((it) => ({
+    fruitId: it.fruit_id ?? "deleted-fruit",
+    name: it.name,
+    unit: it.unit as FruitUnit,
+    price: Number(it.price),
+    quantity: roundQuantity(Number(it.quantity)),
+    subtotal: Number(it.subtotal),
+  }));
+
+  return {
+    id: row.id,
+    code: row.code,
+    createdAt: row.created_at,
+    date: shortDate,
+    fullDate,
+    time,
+    cashier: row.cashier_name,
+    items,
+    totalItems: Number(row.total_items),
+    subtotal: Number(row.subtotal),
+    total: Number(row.total),
+    paymentMethod: row.payment_method as PaymentMethod,
+    amountPaid: Number(row.amount_paid),
+    change: Number(row.change),
+    status: row.status as TransactionStatus,
+  };
+}
+
+export function mapDbSettings(data: Record<string, unknown>): StoreSettings {
+  return {
+    storeName: String(data.store_name ?? "SEGARIA"),
+    storeSubtitle: String(data.store_subtitle ?? "Penjualan Toko Buah"),
+    address: String(data.address ?? ""),
+    phone: String(data.phone ?? ""),
+    receiptFooter: String(data.receipt_footer ?? ""),
+    defaultMinStock: roundQuantity(Number(data.default_min_stock ?? 5)),
+    lowStockAlertEnabled: Boolean(data.low_stock_alert_enabled ?? true),
+    enableCash: Boolean(data.enable_cash ?? true),
+    enableQris: Boolean(data.enable_qris ?? true),
+    qrisMerchantName: String(data.qris_merchant_name ?? ""),
+  };
+}
+
+export async function uploadFruitImageIfBase64(
+  supabase: SupabaseClient,
+  image: string | undefined
+): Promise<string | null> {
+  if (!image) return null;
+  if (!image.startsWith("data:image/")) return image;
+
+  const match = image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) return image;
+
+  const contentType = match[1];
+  const base64Data = match[2];
+  const ext = contentType.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
+  const bytes = Buffer.from(base64Data, "base64");
+
+  const filePath = `fruit-${Date.now()}-${Math.random()
+    .toString(36)
+    .slice(2, 7)}.${ext}`;
+
+  const { error } = await supabase.storage
+    .from("fruit-images")
+    .upload(filePath, bytes, { contentType, upsert: true });
+
+  if (error) {
+    return image;
+  }
+
+  const { data } = supabase.storage.from("fruit-images").getPublicUrl(filePath);
+  return data.publicUrl;
+}
+
+export async function requireActiveStaff(): Promise<
+  | { supabase: SupabaseClient; profile: StaffUser; errorResponse: null }
+  | { supabase: null; profile: null; errorResponse: NextResponse }
+> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabase.auth.getUser();
+
+  if (authError || !user) {
+    return {
+      supabase: null,
+      profile: null,
+      errorResponse: NextResponse.json(
+        { error: "Sesi tidak ditemukan. Silakan login kembali." },
+        { status: 401 }
+      ),
+    };
+  }
+
+  const { data: profileRow, error: profileError } = await supabase
+    .from("profiles")
+    .select("id, name, username, role, status, last_login")
+    .eq("id", user.id)
+    .single();
+
+  if (profileError || !profileRow) {
+    return {
+      supabase: null,
+      profile: null,
+      errorResponse: NextResponse.json(
+        { error: "Profil staf tidak ditemukan." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  if (profileRow.status !== "Aktif") {
+    return {
+      supabase: null,
+      profile: null,
+      errorResponse: NextResponse.json(
+        { error: "Akun staf sedang dinonaktifkan." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return {
+    supabase,
+    profile: mapDbProfile(profileRow as DbProfileRow),
+    errorResponse: null,
+  };
+}
+
+export async function requireAdmin(): Promise<
+  | { supabase: SupabaseClient; profile: StaffUser; errorResponse: null }
+  | { supabase: null; profile: null; errorResponse: NextResponse }
+> {
+  const auth = await requireActiveStaff();
+  if (auth.errorResponse) return auth;
+
+  if (auth.profile.role !== "Admin") {
+    return {
+      supabase: null,
+      profile: null,
+      errorResponse: NextResponse.json(
+        { error: "Akses ditolak. Fitur ini khusus Admin/Pemilik." },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return auth;
+}

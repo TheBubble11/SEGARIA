@@ -8,68 +8,64 @@ import {
   LeafIcon,
   ShieldCheckIcon,
 } from "@/components/ui/icons";
-import { Button, Modal } from "@/components/ui/Primitives";
+import { Button } from "@/components/ui/Primitives";
 import { useStore } from "@/context/StoreContext";
+import type { StaffUser } from "@/types";
 
 export function LoginView() {
   const router = useRouter();
-  const {
-    settings,
-    users,
-    setActiveUserById,
-    setSessionDisplayName,
-    addUser,
-    showToast,
-  } = useStore();
+  const { settings, refreshAll, showToast } = useStore();
 
-  const [username, setUsername] = useState("");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  // Modal Buat Akun
-  const [registerOpen, setRegisterOpen] = useState(false);
-  const [regName, setRegName] = useState("");
-  const [regUsername, setRegUsername] = useState("");
-  const [regPassword, setRegPassword] = useState("");
-  const [regRole, setRegRole] = useState<"Kasir" | "Admin">("Kasir");
-
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    const trimmed = username.trim();
+    setErrorMsg("");
 
-    if (trimmed) {
-      const matched = users.find(
-        (u) => u.username.toLowerCase() === trimmed.toLowerCase()
-      );
-      if (matched) {
-        setActiveUserById(matched.id);
-      } else {
-        setSessionDisplayName(trimmed);
-      }
+    const trimmed = identifier.trim();
+    if (!trimmed || !password) {
+      setErrorMsg("Email/username dan password wajib diisi.");
+      return;
     }
 
-    showToast(
-      `Selamat datang di ${settings.storeName}`,
-      "Berhasil masuk ke aplikasi toko buah."
-    );
-    router.push("/dashboard");
-  };
+    setIsSubmitting(true);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier: trimmed, password }),
+      });
 
-  const handleRegister = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!regName.trim() || !regUsername.trim()) return;
-    addUser({
-      name: regName.trim(),
-      username: regUsername.trim(),
-      role: regRole,
-      status: "Aktif",
-    });
-    setUsername(regUsername.trim());
-    setPassword(regPassword);
-    setRegisterOpen(false);
-    setRegName("");
-    setRegUsername("");
-    setRegPassword("");
+      const json = (await res.json()) as {
+        user?: StaffUser;
+        error?: string;
+      };
+
+      if (!res.ok || !json.user) {
+        setErrorMsg(json.error ?? "Email/username atau password salah.");
+        return;
+      }
+
+      await refreshAll();
+
+      showToast(
+        `Selamat datang, ${json.user.name}`,
+        `Berhasil masuk ke ${settings.storeName} sebagai ${
+          json.user.role === "Admin" ? "Admin/Pemilik" : "Kasir"
+        }.`
+      );
+
+      router.refresh();
+      router.push(json.user.role === "Kasir" ? "/transaksi" : "/dashboard");
+    } catch {
+      setErrorMsg("Gagal terhubung ke server backend. Silakan coba lagi.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -123,20 +119,32 @@ export function LoginView() {
           </div>
 
           <form onSubmit={handleLogin} className="mt-7 space-y-5">
+            {errorMsg && (
+              <div
+                role="alert"
+                className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
+              >
+                {errorMsg}
+              </div>
+            )}
+
             <div>
               <label
                 htmlFor="login-username"
                 className="mb-1.5 block text-xs font-semibold text-[#233329]"
               >
-                Username
+                Email atau Username
               </label>
               <input
                 id="login-username"
                 type="text"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="Masukkan username"
-                className="h-11 w-full rounded-xl border border-[#DCE4DF] bg-white px-3.5 text-sm text-[#14221A] placeholder:text-[#9AA8A0] transition-colors focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
+                autoComplete="username"
+                required
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                placeholder="admin atau kasir"
+                disabled={isSubmitting}
+                className="h-11 w-full rounded-xl border border-[#DCE4DF] bg-white px-3.5 text-sm text-[#14221A] placeholder:text-[#9AA8A0] transition-colors focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15 disabled:opacity-60"
               />
             </div>
 
@@ -151,10 +159,13 @@ export function LoginView() {
                 <input
                   id="login-password"
                   type={showPass ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="h-11 w-full rounded-xl border border-[#DCE4DF] bg-white pl-3.5 pr-11 text-sm text-[#14221A] placeholder:text-[#9AA8A0] transition-colors focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
+                  disabled={isSubmitting}
+                  className="h-11 w-full rounded-xl border border-[#DCE4DF] bg-white pl-3.5 pr-11 text-sm text-[#14221A] placeholder:text-[#9AA8A0] transition-colors focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15 disabled:opacity-60"
                 />
                 <button
                   type="button"
@@ -167,20 +178,18 @@ export function LoginView() {
               </div>
             </div>
 
-            <Button type="submit" size="lg" className="w-full">
-              Masuk
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? "Memproses..." : "Masuk"}
             </Button>
 
-            <div className="flex items-center justify-center gap-2 pt-1 text-xs text-[#73847A]">
-              <span>Belum memiliki akun?</span>
-              <button
-                type="button"
-                onClick={() => setRegisterOpen(true)}
-                className="font-semibold text-[#14613B] hover:underline cursor-pointer"
-              >
-                Buat Akun
-              </button>
-            </div>
+            <p className="pt-1 text-center text-xs text-[#73847A]">
+              Masuk sebagai Admin/Pemilik atau Kasir toko {settings.storeName}.
+            </p>
           </form>
         </div>
       </div>
@@ -192,81 +201,6 @@ export function LoginView() {
           Sistem Penjualan Toko Buah • Akses khusus staf {settings.storeName}
         </span>
       </div>
-
-      {/* Modal Buat Akun */}
-      <Modal
-        open={registerOpen}
-        onClose={() => setRegisterOpen(false)}
-        title="Buat Akun Staf"
-        subtitle={`Daftarkan akun staf baru untuk toko ${settings.storeName}.`}
-      >
-        <form onSubmit={handleRegister} className="space-y-4">
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#233329]">
-              Nama lengkap
-            </label>
-            <input
-              required
-              value={regName}
-              onChange={(e) => setRegName(e.target.value)}
-              placeholder="Masukkan nama lengkap"
-              className="h-10 w-full rounded-xl border border-[#DCE4DF] px-3.5 text-sm focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
-            />
-          </div>
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#233329]">
-              Username
-            </label>
-            <input
-              required
-              value={regUsername}
-              onChange={(e) => setRegUsername(e.target.value)}
-              placeholder="Masukkan username"
-              className="h-10 w-full rounded-xl border border-[#DCE4DF] px-3.5 text-sm focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#233329]">
-                Password
-              </label>
-              <input
-                type="password"
-                required
-                value={regPassword}
-                onChange={(e) => setRegPassword(e.target.value)}
-                placeholder="••••••••"
-                className="h-10 w-full rounded-xl border border-[#DCE4DF] px-3.5 text-sm focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
-              />
-            </div>
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#233329]">
-                Role
-              </label>
-              <select
-                value={regRole}
-                onChange={(e) =>
-                  setRegRole(e.target.value as "Kasir" | "Admin")
-                }
-                className="h-10 w-full rounded-xl border border-[#DCE4DF] bg-white px-3 text-sm focus:border-[#14613B] focus:outline-none"
-              >
-                <option value="Kasir">Kasir</option>
-                <option value="Admin">Admin</option>
-              </select>
-            </div>
-          </div>
-          <div className="flex justify-end gap-2.5 pt-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setRegisterOpen(false)}
-            >
-              Batal
-            </Button>
-            <Button type="submit">Buat Akun</Button>
-          </div>
-        </form>
-      </Modal>
     </div>
   );
 }

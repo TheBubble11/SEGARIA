@@ -15,8 +15,6 @@ import {
   LogoutIcon,
   MenuIcon,
   ReportIcon,
-  SettingsIcon,
-  UsersIcon,
   XIcon,
 } from "@/components/ui/icons";
 import { SearchBar, StatusBadge } from "@/components/ui/Primitives";
@@ -24,18 +22,16 @@ import { useStore } from "@/context/StoreContext";
 import { getStockStatus } from "@/lib/format";
 
 const MAIN_MENU = [
-  { label: "Dashboard", href: "/dashboard", icon: DashboardIcon },
-  { label: "Data Buah", href: "/buah", icon: AppleIcon },
-  { label: "Stok", href: "/stok", icon: BoxesIcon },
-  { label: "Transaksi", href: "/transaksi", icon: BasketIcon },
-  { label: "Riwayat", href: "/riwayat", icon: HistoryIcon },
-  { label: "Laporan", href: "/laporan", icon: ReportIcon },
-  { label: "Pengguna", href: "/pengguna", icon: UsersIcon },
+  { label: "Dashboard", href: "/dashboard", icon: DashboardIcon, adminOnly: false },
+  { label: "Kelola Data Buah", href: "/buah", icon: AppleIcon, adminOnly: false },
+  { label: "Kelola Stok Buah", href: "/stok", icon: BoxesIcon, adminOnly: false },
+  { label: "Transaksi Penjualan", href: "/transaksi", icon: BasketIcon, adminOnly: false },
+  { label: "Riwayat Transaksi", href: "/riwayat", icon: HistoryIcon, adminOnly: false },
+  { label: "Laporan Penjualan", href: "/laporan", icon: ReportIcon, adminOnly: true },
 ];
 
 const BOTTOM_MENU = [
-  { label: "Pengaturan", href: "/pengaturan", icon: SettingsIcon },
-  { label: "Logout", href: "/logout", icon: LogoutIcon },
+  { label: "Logout", href: "/logout", icon: LogoutIcon, adminOnly: false },
 ];
 
 export function AppShell({
@@ -53,21 +49,28 @@ export function AppShell({
   const router = useRouter();
   const {
     fruits,
-    users,
     activeUser,
-    setActiveUserById,
     settings,
     globalSearch,
     setGlobalSearch,
   } = useStore();
+
+  const isAdmin = activeUser.role === "Admin";
+  const visibleMainMenu = MAIN_MENU.filter((item) => isAdmin || !item.adminOnly);
+  const visibleBottomMenu = BOTTOM_MENU.filter(
+    (item) => isAdmin || !item.adminOnly
+  );
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
 
   const lowStockFruits = useMemo(
-    () => fruits.filter((f) => f.stock <= f.minStock),
-    [fruits]
+    () =>
+      settings.lowStockAlertEnabled
+        ? fruits.filter((f) => f.stock <= f.minStock)
+        : [],
+    [fruits, settings.lowStockAlertEnabled]
   );
 
   const handleGlobalSearch = (val: string) => {
@@ -114,7 +117,7 @@ export function AppShell({
           Menu Utama
         </div>
         <nav className="space-y-1">
-          {MAIN_MENU.map((item) => {
+          {visibleMainMenu.map((item) => {
             const Icon = item.icon;
             const isActive =
               pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -140,7 +143,7 @@ export function AppShell({
       {/* Bottom Nav */}
       <div className="border-t border-white/10 px-3.5 pt-3 pb-4">
         <nav className="space-y-1">
-          {BOTTOM_MENU.map((item) => {
+          {visibleBottomMenu.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
             return (
@@ -320,12 +323,10 @@ export function AppShell({
                   </div>
                   <div className="hidden sm:block">
                     <div className="text-sm font-semibold leading-tight text-[#14221A]">
-                      {activeUser.role === "Admin"
-                        ? "Admin"
-                        : activeUser.name.split(" ")[0]}
+                      {activeUser.name.split(" ")[0]}
                     </div>
                     <div className="text-[11px] text-[#6E7E75]">
-                      {activeUser.role === "Admin" ? "Administrator" : "Kasir"}
+                      {activeUser.role === "Admin" ? "Admin/Pemilik" : "Kasir"}
                     </div>
                   </div>
                   <ChevronDownIcon
@@ -336,55 +337,25 @@ export function AppShell({
 
                 {profileOpen && (
                   <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-[#DCE4DF] bg-white p-2 shadow-xl">
-                    {users.length > 0 && (
-                      <>
-                        <div className="px-3 py-2">
-                          <div className="text-[11px] font-medium text-[#8A9990] uppercase">
-                            Akun Terdaftar
-                          </div>
-                        </div>
-                        {users.slice(0, 4).map((u) => (
-                          <button
-                            key={u.id}
-                            type="button"
-                            onClick={() => {
-                              setActiveUserById(u.id);
-                              setProfileOpen(false);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-colors cursor-pointer ${
-                              u.id === activeUser.id
-                                ? "bg-[#E8F5EE] font-semibold text-[#14613B]"
-                                : "text-[#2A3B31] hover:bg-[#F5F8F6]"
-                            }`}
-                          >
-                            <div>
-                              <div>{u.name}</div>
-                              <div className="text-[10px] opacity-75">
-                                {u.role} • {u.username}
-                              </div>
-                            </div>
-                            {u.id === activeUser.id && (
-                              <span className="h-2 w-2 rounded-full bg-[#14613B]" />
-                            )}
-                          </button>
-                        ))}
-                        <div className="my-1.5 border-t border-[#EBF0ED]" />
-                      </>
+                    <div className="px-3 py-2">
+                      <div className="text-xs font-semibold text-[#14221A]">
+                        {activeUser.name}
+                      </div>
+                      <div className="text-[11px] text-[#6E7E75]">
+                        {activeUser.role === "Admin" ? "Admin/Pemilik" : "Kasir"}
+                        {activeUser.username ? ` • @${activeUser.username}` : ""}
+                      </div>
+                    </div>
+                    <div className="my-1.5 border-t border-[#EBF0ED]" />
+                    {isAdmin && (
+                      <Link
+                        href="/pengaturan"
+                        onClick={() => setProfileOpen(false)}
+                        className="block rounded-xl px-3 py-2 text-xs font-medium text-[#2A3B31] hover:bg-[#F5F8F6]"
+                      >
+                        Pengaturan Toko
+                      </Link>
                     )}
-                    <Link
-                      href="/pengguna"
-                      onClick={() => setProfileOpen(false)}
-                      className="block rounded-xl px-3 py-2 text-xs font-medium text-[#2A3B31] hover:bg-[#F5F8F6]"
-                    >
-                      Kelola Pengguna
-                    </Link>
-                    <Link
-                      href="/pengaturan"
-                      onClick={() => setProfileOpen(false)}
-                      className="block rounded-xl px-3 py-2 text-xs font-medium text-[#2A3B31] hover:bg-[#F5F8F6]"
-                    >
-                      Pengaturan Toko
-                    </Link>
                     <Link
                       href="/logout"
                       onClick={() => setProfileOpen(false)}

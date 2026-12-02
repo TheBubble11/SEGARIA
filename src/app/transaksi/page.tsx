@@ -146,6 +146,7 @@ export default function TransaksiPage() {
 
   // Checkout Modals & Receipt Preview State
   const [qrisModalOpen, setQrisModalOpen] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [successTrx, setSuccessTrx] = useState<Transaction | null>(null);
   const [previewTrx, setPreviewTrx] = useState<Transaction | null>(null);
 
@@ -288,27 +289,52 @@ export default function TransaksiPage() {
     return rounded;
   };
 
-  const finalizeSale = (method: PaymentMethod) => {
-    const items = cart.map((c) => ({
-      fruitId: c.fruitId,
-      name: c.name,
-      unit: c.unit,
-      price: c.price,
-      quantity: c.quantity,
-      subtotal: Math.round(c.price * c.quantity),
-    }));
+  const finalizeSale = async (method: PaymentMethod) => {
+    if (isProcessing) return;
+    setIsProcessing(true);
+    try {
+      const items = cart.map((c) => ({
+        fruitId: c.fruitId,
+        name: c.name,
+        unit: c.unit,
+        price: c.price,
+        quantity: c.quantity,
+        subtotal: Math.round(c.price * c.quantity),
+      }));
 
-    const trx = createTransaction({
-      items,
-      paymentMethod: method,
-      amountPaid: method === "QRIS" ? total : parsedCash,
-    });
-    setQrisModalOpen(false);
-    setSuccessTrx(trx);
+      const trx = await createTransaction({
+        items,
+        paymentMethod: method,
+        amountPaid: method === "QRIS" ? total : parsedCash,
+      });
+
+      if (trx) {
+        setQrisModalOpen(false);
+        setSuccessTrx(trx);
+      }
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   const handlePayClick = () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || isProcessing) return;
+    if (paymentMethod === "QRIS" && !settings.enableQris) {
+      showToast(
+        "QRIS tidak aktif",
+        "Metode pembayaran QRIS sedang dinonaktifkan di pengaturan toko.",
+        "error"
+      );
+      return;
+    }
+    if (paymentMethod === "Tunai" && !settings.enableCash) {
+      showToast(
+        "Tunai tidak aktif",
+        "Metode pembayaran Tunai sedang dinonaktifkan di pengaturan toko.",
+        "error"
+      );
+      return;
+    }
     if (paymentMethod === "QRIS") {
       setQrisModalOpen(true);
       return;
@@ -321,7 +347,7 @@ export default function TransaksiPage() {
       );
       return;
     }
-    finalizeSale("Tunai");
+    void finalizeSale("Tunai");
   };
 
   const handleNewTransaction = () => {
@@ -767,11 +793,11 @@ export default function TransaksiPage() {
 
             <Button
               size="lg"
-              disabled={cart.length === 0 || cashInsufficient}
+              disabled={cart.length === 0 || cashInsufficient || isProcessing}
               onClick={handlePayClick}
               className="w-full text-sm font-bold tracking-wide uppercase"
             >
-              BAYAR
+              {isProcessing ? "MEMPROSES..." : "BAYAR"}
             </Button>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#7A8B81]">
@@ -807,7 +833,7 @@ export default function TransaksiPage() {
               </div>
               <div className="text-left">
                 <div className="text-sm font-bold text-[#14221A]">
-                  {settings.storeName}
+                  {settings.qrisMerchantName || settings.storeName}
                 </div>
                 <div className="text-[11px] text-[#6E7E75]">
                   {settings.storeSubtitle}
@@ -867,9 +893,12 @@ export default function TransaksiPage() {
             <Button
               size="lg"
               className="w-full"
-              onClick={() => finalizeSale("QRIS")}
+              disabled={isProcessing}
+              onClick={() => void finalizeSale("QRIS")}
             >
-              Konfirmasi Pembayaran QRIS (Simulasi)
+              {isProcessing
+                ? "Memproses Pembayaran..."
+                : "Konfirmasi Pembayaran QRIS"}
             </Button>
             <Button
               variant="secondary"

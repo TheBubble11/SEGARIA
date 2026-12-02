@@ -1,58 +1,130 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { ChevronLeftIcon, ChevronRightIcon } from "./icons";
 
 const DAYS_HEADER = ["S", "S", "R", "K", "J", "S", "M"];
 
-const OCTOBER_2026_GRID: { day: number; outside?: boolean }[] = [
-  { day: 28, outside: true },
-  { day: 29, outside: true },
-  { day: 30, outside: true },
-  ...Array.from({ length: 31 }, (_, i) => ({ day: i + 1 })),
-  { day: 1, outside: true },
-];
+function buildMonthGrid(year: number, month: number) {
+  const firstDay = new Date(year, month, 1);
+  // Convert Sunday(0)..Saturday(6) into Monday(0)..Sunday(6)
+  const startOffset = (firstDay.getDay() + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const prevMonthDays = new Date(year, month, 0).getDate();
+
+  const cells: { day: number; outside?: boolean }[] = [];
+  for (let i = startOffset - 1; i >= 0; i--) {
+    cells.push({ day: prevMonthDays - i, outside: true });
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    cells.push({ day: d });
+  }
+  let nextDay = 1;
+  while (cells.length % 7 !== 0) {
+    cells.push({ day: nextDay++, outside: true });
+  }
+  return cells;
+}
 
 export function DatePickerCard({
   mode = "single",
-  selectedDay = 27,
-  rangeStart = 21,
-  rangeEnd = 27,
+  selectedDay,
+  selectedYear,
+  selectedMonth,
+  rangeStart = 1,
+  rangeEnd = 7,
   onSelectDay,
+  onSelectDate,
   onSelectRange,
+  onSelectDateRange,
 }: {
   mode?: "single" | "range";
   selectedDay?: number;
+  selectedYear?: number;
+  selectedMonth?: number;
   rangeStart?: number;
   rangeEnd?: number;
   onSelectDay?: (day: number) => void;
+  onSelectDate?: (date: Date) => void;
   onSelectRange?: (start: number, end: number) => void;
+  onSelectDateRange?: (startDate: Date, endDate: Date) => void;
 }) {
-  const [monthLabel] = useState("Oktober 2026");
+  const now = new Date();
+  const [viewYear, setViewYear] = useState<number>(
+    selectedYear ?? now.getFullYear()
+  );
+  const [viewMonth, setViewMonth] = useState<number>(
+    selectedMonth ?? now.getMonth()
+  );
   const [tempStart, setTempStart] = useState<number>(rangeStart);
   const [tempEnd, setTempEnd] = useState<number>(rangeEnd);
+
+  const grid = useMemo(
+    () => buildMonthGrid(viewYear, viewMonth),
+    [viewYear, viewMonth]
+  );
+
+  const monthLabel = new Date(viewYear, viewMonth, 1).toLocaleDateString(
+    "id-ID",
+    { month: "long", year: "numeric" }
+  );
+
+  const shortMonth = new Date(viewYear, viewMonth, 1).toLocaleDateString(
+    "id-ID",
+    { month: "short", year: "numeric" }
+  );
+
+  const goPrevMonth = () => {
+    if (viewMonth === 0) {
+      setViewYear((y) => y - 1);
+      setViewMonth(11);
+    } else {
+      setViewMonth((m) => m - 1);
+    }
+  };
+
+  const goNextMonth = () => {
+    if (viewMonth === 11) {
+      setViewYear((y) => y + 1);
+      setViewMonth(0);
+    } else {
+      setViewMonth((m) => m + 1);
+    }
+  };
 
   const handleClickDay = (day: number) => {
     if (mode === "single") {
       onSelectDay?.(day);
+      onSelectDate?.(new Date(viewYear, viewMonth, day));
       return;
     }
     if (day < tempStart || tempEnd !== tempStart) {
       setTempStart(day);
       setTempEnd(day);
       onSelectRange?.(day, day);
+      onSelectDateRange?.(
+        new Date(viewYear, viewMonth, day),
+        new Date(viewYear, viewMonth, day, 23, 59, 59, 999)
+      );
     } else {
       setTempEnd(day);
       onSelectRange?.(tempStart, day);
+      onSelectDateRange?.(
+        new Date(viewYear, viewMonth, tempStart),
+        new Date(viewYear, viewMonth, day, 23, 59, 59, 999)
+      );
     }
   };
+
+  const activeDay = selectedDay ?? now.getDate();
 
   return (
     <div className="w-[264px] rounded-2xl border border-[#DCE4DF] bg-white p-4 shadow-lg">
       <div className="mb-3 flex items-center justify-between">
         <button
           type="button"
-          className="rounded-lg p-1 text-[#6A7B71] hover:bg-[#F0F4F1]"
+          onClick={goPrevMonth}
+          className="rounded-lg p-1 text-[#6A7B71] hover:bg-[#F0F4F1] cursor-pointer"
           aria-label="Bulan sebelumnya"
         >
           <ChevronLeftIcon size={15} />
@@ -60,7 +132,8 @@ export function DatePickerCard({
         <span className="text-sm font-semibold text-[#14221A]">{monthLabel}</span>
         <button
           type="button"
-          className="rounded-lg p-1 text-[#6A7B71] hover:bg-[#F0F4F1]"
+          onClick={goNextMonth}
+          className="rounded-lg p-1 text-[#6A7B71] hover:bg-[#F0F4F1] cursor-pointer"
           aria-label="Bulan berikutnya"
         >
           <ChevronRightIcon size={15} />
@@ -76,7 +149,7 @@ export function DatePickerCard({
       </div>
 
       <div className="grid grid-cols-7 gap-y-1 text-center text-xs">
-        {OCTOBER_2026_GRID.map((cell, idx) => {
+        {grid.map((cell, idx) => {
           if (cell.outside) {
             return (
               <div
@@ -88,7 +161,7 @@ export function DatePickerCard({
             );
           }
 
-          const isSingleSelected = mode === "single" && cell.day === selectedDay;
+          const isSingleSelected = mode === "single" && cell.day === activeDay;
           const isRangeEnd = mode === "range" && cell.day === tempEnd;
           const isInRange =
             mode === "range" && cell.day >= tempStart && cell.day < tempEnd;
@@ -114,8 +187,8 @@ export function DatePickerCard({
 
       <div className="mt-3 border-t border-[#EBF0ED] pt-2.5 text-xs text-[#64756B]">
         {mode === "single"
-          ? `${selectedDay} Oktober 2026`
-          : `${tempStart} Okt 2026 — ${tempEnd} Okt 2026`}
+          ? `${activeDay} ${monthLabel}`
+          : `${tempStart} ${shortMonth} — ${tempEnd} ${shortMonth}`}
       </div>
     </div>
   );

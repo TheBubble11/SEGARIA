@@ -40,6 +40,7 @@ export interface TransactionItem {
 export interface Transaction {
   id: string;
   code: string;
+  createdAt?: string; // ISO timestamp from Supabase
   date: string; // e.g., "27 Okt 2026"
   fullDate: string; // e.g., "27 Oktober 2026"
   time: string; // e.g., "10.42"

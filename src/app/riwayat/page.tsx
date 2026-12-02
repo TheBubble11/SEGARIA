@@ -14,6 +14,7 @@ import {
   StatusBadge,
 } from "@/components/ui/Primitives";
 import { useStore } from "@/context/StoreContext";
+import { getTransactionDate } from "@/lib/analytics";
 import { formatRupiah } from "@/lib/format";
 import type { Transaction } from "@/types";
 
@@ -24,7 +25,7 @@ export default function RiwayatTransaksiPage() {
   const { transactions, settings, globalSearch } = useStore();
 
   const [search, setSearch] = useState("");
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const [cashierFilter, setCashierFilter] = useState("Semua kasir");
   const [page, setPage] = useState(1);
@@ -45,9 +46,19 @@ export default function RiwayatTransaksiPage() {
         trx.cashier.toLowerCase().includes(effectiveSearch);
       const matchCashier =
         cashierFilter === "Semua kasir" || trx.cashier === cashierFilter;
-      return matchSearch && matchCashier;
+      let matchDate = true;
+      if (selectedDate) {
+        const dt = getTransactionDate(trx);
+        matchDate = Boolean(
+          dt &&
+            dt.getFullYear() === selectedDate.getFullYear() &&
+            dt.getMonth() === selectedDate.getMonth() &&
+            dt.getDate() === selectedDate.getDate()
+        );
+      }
+      return matchSearch && matchCashier && matchDate;
     });
-  }, [transactions, effectiveSearch, cashierFilter]);
+  }, [transactions, effectiveSearch, cashierFilter, selectedDate]);
 
   const totalPages = Math.max(
     1,
@@ -78,24 +89,44 @@ export default function RiwayatTransaksiPage() {
 
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Date Picker Popover */}
-            <div className="relative">
+            <div className="relative flex items-center gap-1.5">
               <Button
                 variant="outline"
                 onClick={() => setDateOpen((v) => !v)}
               >
                 <CalendarIcon size={15} className="text-[#14613B]" />
                 <span>
-                  {selectedDay ? `${selectedDay} Okt 2026` : "Pilih tanggal"}
+                  {selectedDate
+                    ? selectedDate.toLocaleDateString("id-ID", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "Pilih tanggal"}
                 </span>
               </Button>
+              {selectedDate && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedDate(null);
+                    setPage(1);
+                  }}
+                >
+                  Reset
+                </Button>
+              )}
 
               {dateOpen && (
-                <div className="absolute right-0 z-20 mt-2">
+                <div className="absolute right-0 top-11 z-20">
                   <DatePickerCard
                     mode="single"
-                    selectedDay={selectedDay ?? 27}
-                    onSelectDay={(day) => {
-                      setSelectedDay(day);
+                    selectedDay={selectedDate?.getDate()}
+                    selectedMonth={selectedDate?.getMonth()}
+                    selectedYear={selectedDate?.getFullYear()}
+                    onSelectDate={(d) => {
+                      setSelectedDate(d);
                       setPage(1);
                       setDateOpen(false);
                     }}
