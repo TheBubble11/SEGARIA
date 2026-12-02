@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7E6E2" />
+      <stop offset="70%" stop-color="#DEDCD7" />
+      <stop offset="100%" stop-color="#D2D0CA" />
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8C887F" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#8C887F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="melon" cx="35%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#D2E49D" />
+      <stop offset="55%" stop-color="#A6C46D" />
+      <stop offset="100%" stop-color="#6F8C3F" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)" />
+  <ellipse cx="200" cy="222" rx="115" ry="20" fill="url(#shadow)" />
+  <circle cx="175" cy="156" r="68" fill="url(#melon)" />
+  <path d="M175 88 C155 110 155 202 175 224 M175 88 C195 110 195 202 175 224 M120 120 C155 140 195 140 230 120 M112 162 C155 180 195 180 238 162" stroke="#D9E7BA" stroke-width="2" fill="none" opacity="0.55" />
+  <path d="M175 88 L175 74 C175 70 184 68 189 72" stroke="#6A7D39" stroke-width="5" stroke-linecap="round" fill="none" />
+  <path d="M210 212 C230 226 276 226 300 202 C282 174 238 176 210 212 Z" fill="#6F8C3F" />
+  <path d="M214 209 C232 220 272 220 294 200 C278 178 238 180 214 209 Z" fill="#DDF0AC" />
+</svg>

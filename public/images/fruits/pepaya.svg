@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7E6E2" />
+      <stop offset="70%" stop-color="#DEDCD7" />
+      <stop offset="100%" stop-color="#D2D0CA" />
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8C887F" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#8C887F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="papaya" cx="35%" cy="35%" r="70%">
+      <stop offset="0%" stop-color="#F7C242" />
+      <stop offset="55%" stop-color="#DE8A22" />
+      <stop offset="100%" stop-color="#769A32" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)" />
+  <ellipse cx="200" cy="222" rx="122" ry="20" fill="url(#shadow)" />
+  <path d="M126 88 C98 106 88 158 106 194 C122 224 166 226 184 196 C198 172 192 120 164 94 C150 82 138 80 126 88 Z" fill="url(#papaya)" />
+  <path d="M214 106 C190 128 186 186 212 212 C236 234 282 226 296 194 C310 160 290 108 258 94 C240 86 226 92 214 106 Z" fill="#F29F24" />
+  <path d="M222 114 C204 134 202 182 222 204 C240 222 276 216 286 188 C296 162 280 120 254 106 C240 100 230 104 222 114 Z" fill="#F97316" />
+  <ellipse cx="246" cy="160" rx="22" ry="34" transform="rotate(-12 246 160)" fill="#C2410C" opacity="0.45" />
+  <circle cx="244" cy="142" r="4" fill="#292524" />
+  <circle cx="253" cy="150" r="4" fill="#292524" />
+  <circle cx="238" cy="156" r="4" fill="#292524" />
+  <circle cx="250" cy="164" r="4" fill="#292524" />
+  <circle cx="242" cy="174" r="4" fill="#292524" />
+  <circle cx="254" cy="178" r="3.5" fill="#292524" />
+</svg>

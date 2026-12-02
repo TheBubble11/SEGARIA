@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7E6E2" />
+      <stop offset="70%" stop-color="#DEDCD7" />
+      <stop offset="100%" stop-color="#D2D0CA" />
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8C887F" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#8C887F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="grape" cx="32%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#8E5FA8" />
+      <stop offset="50%" stop-color="#53286B" />
+      <stop offset="100%" stop-color="#2D1140" />
+    </radialGradient>
+    <radialGradient id="grapeDark" cx="35%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#754791" />
+      <stop offset="55%" stop-color="#421C58" />
+      <stop offset="100%" stop-color="#210930" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)" />
+  <ellipse cx="200" cy="226" rx="90" ry="18" fill="url(#shadow)" />
+  <path d="M196 54 C198 76 196 92 186 105 M196 76 C210 86 222 94 232 106 M195 82 C178 90 166 102 158 112" stroke="#6E7C3A" stroke-width="5" stroke-linecap="round" fill="none" />
+  <path d="M200 66 C220 50 245 58 242 74 C222 80 208 76 200 66 Z" fill="#51843B" />
+  <circle cx="174" cy="112" r="20" fill="url(#grapeDark)" />
+  <circle cx="202" cy="108" r="21" fill="url(#grape)" />
+  <circle cx="230" cy="114" r="20" fill="url(#grapeDark)" />
+  <circle cx="158" cy="136" r="20" fill="url(#grape)" />
+  <circle cx="188" cy="136" r="22" fill="url(#grape)" />
+  <circle cx="218" cy="138" r="21" fill="url(#grapeDark)" />
+  <circle cx="242" cy="138" r="18" fill="url(#grape)" />
+  <circle cx="172" cy="164" r="21" fill="url(#grapeDark)" />
+  <circle cx="202" cy="166" r="22" fill="url(#grape)" />
+  <circle cx="228" cy="165" r="19" fill="url(#grape)" />
+  <circle cx="186" cy="192" r="20" fill="url(#grape)" />
+  <circle cx="214" cy="192" r="19" fill="url(#grapeDark)" />
+  <circle cx="200" cy="212" r="18" fill="url(#grape)" />
+  <circle cx="195" cy="102" r="5" fill="#FFFFFF" opacity="0.28" />
+  <circle cx="180" cy="130" r="5" fill="#FFFFFF" opacity="0.28" />
+  <circle cx="195" cy="160" r="5" fill="#FFFFFF" opacity="0.28" />
+  <circle cx="180" cy="186" r="4.5" fill="#FFFFFF" opacity="0.25" />
+</svg>
