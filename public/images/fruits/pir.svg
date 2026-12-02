@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7E6E2" />
+      <stop offset="70%" stop-color="#DEDCD7" />
+      <stop offset="100%" stop-color="#D2D0CA" />
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8C887F" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#8C887F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="pear" cx="35%" cy="32%" r="70%">
+      <stop offset="0%" stop-color="#F7EEAA" />
+      <stop offset="55%" stop-color="#D9CD6E" />
+      <stop offset="100%" stop-color="#9A9140" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)" />
+  <ellipse cx="200" cy="222" rx="115" ry="20" fill="url(#shadow)" />
+  <path d="M138 112 C122 114 114 138 106 164 C98 192 116 214 142 214 C168 214 182 192 174 164 C166 138 156 112 138 112 Z" fill="url(#pear)" />
+  <path d="M262 114 C246 116 236 140 228 166 C220 194 238 216 264 216 C290 216 304 194 296 166 C288 140 278 114 262 114 Z" fill="url(#pear)" />
+  <path d="M200 84 C180 86 172 114 162 146 C150 184 170 220 200 220 C230 220 250 184 238 146 C228 114 220 84 200 84 Z" fill="url(#pear)" />
+  <path d="M200 84 C200 72 204 64 209 60" stroke="#5E4625" stroke-width="4" stroke-linecap="round" fill="none" />
+  <path d="M138 112 C138 102 140 96 144 93" stroke="#5E4625" stroke-width="3.5" stroke-linecap="round" fill="none" />
+  <path d="M262 114 C262 104 264 98 268 95" stroke="#5E4625" stroke-width="3.5" stroke-linecap="round" fill="none" />
+  <ellipse cx="186" cy="148" rx="12" ry="20" fill="#FFFCE0" opacity="0.45" />
+</svg>

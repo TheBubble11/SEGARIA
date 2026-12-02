@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E7E6E2" />
+      <stop offset="70%" stop-color="#DEDCD7" />
+      <stop offset="100%" stop-color="#D2D0CA" />
+    </linearGradient>
+    <radialGradient id="shadow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8C887F" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#8C887F" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="banana1" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#FBE870" />
+      <stop offset="45%" stop-color="#F2CC34" />
+      <stop offset="100%" stop-color="#C89B14" />
+    </linearGradient>
+    <linearGradient id="banana2" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#FFF28D" />
+      <stop offset="50%" stop-color="#F5D342" />
+      <stop offset="100%" stop-color="#D3A61E" />
+    </linearGradient>
+    <linearGradient id="stem" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#7B6B38" />
+      <stop offset="100%" stop-color="#4A3F1D" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="300" fill="url(#bg)" />
+  <ellipse cx="205" cy="222" rx="115" ry="22" fill="url(#shadow)" />
+  <path d="M135 66 C144 92 152 135 190 166 C230 198 282 198 310 176 C314 173 309 166 301 168 C272 178 232 174 198 148 C168 124 156 88 148 64 Z" fill="url(#banana1)" stroke="#C29517" stroke-width="1" />
+  <path d="M128 70 C130 105 144 155 186 190 C230 225 288 220 315 190 C318 186 312 178 304 182 C275 196 230 196 192 166 C158 139 144 96 140 68 Z" fill="url(#banana2)" />
+  <path d="M120 75 C118 118 134 176 180 210 C226 244 282 232 308 202 C311 198 305 192 296 196 C268 210 224 212 186 184 C148 156 135 110 133 74 Z" fill="url(#banana1)" />
+  <path d="M138 92 C148 140 174 178 212 198 C242 214 275 212 296 202" fill="none" stroke="#FFF6B3" stroke-width="4" stroke-linecap="round" opacity="0.55" />
+  <path d="M115 68 C118 54 134 50 144 60 L149 74 C138 78 124 78 116 74 Z" fill="url(#stem)" />
+  <circle cx="309" cy="197" r="3" fill="#4A3F1D" />
+  <circle cx="315" cy="184" r="2.6" fill="#4A3F1D" />
+</svg>
