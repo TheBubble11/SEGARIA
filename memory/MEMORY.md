@@ -1,0 +1,1 @@
+- [Audit Report](audit-report.md) — Comprehensive audit report for SEGARIA Next.js 16 fruit store POS application

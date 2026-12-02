@@ -1,5 +1,7 @@
-import { PosPage } from '@/components/pos/PosPage';
+"use client";
+
+import { LoginView } from "@/components/auth/LoginView";
 
 export default function HomePage() {
-  return <PosPage />;
+  return <LoginView />;
 }

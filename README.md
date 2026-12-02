@@ -1,102 +1,188 @@
-# Segaria
+# 🍃 SEGARIA — Sistem Penjualan Toko Buah
 
-Aplikasi web kasir (point of sale) untuk toko buah. Dibuat untuk dua peran, **kasir** dan **admin**, supaya pencatatan penjualan, stok, dan laporan toko bisa dikelola dalam satu tempat.
+**SEGARIA** adalah aplikasi berbasis web yang dirancang untuk membantu pengelolaan operasional toko buah, mulai dari transaksi penjualan, manajemen stok, hingga pemantauan laporan penjualan.
 
-## Fitur
+Aplikasi ini dikembangkan untuk mendukung dua jenis pengguna, yaitu **Admin** dan **Kasir**, dengan hak akses dan kebutuhan operasional yang berbeda.
 
-### Kasir
-- Login dan logout
-- Transaksi penjualan: cari buah, filter per kategori, dan tambah ke keranjang
-- Harga dan jumlah dihitung per kilogram (kg)
-- Pembayaran **tunai** (dengan hitung kembalian) atau **QRIS**
-- Cetak struk transaksi
-- Riwayat transaksi
+---
 
-### Admin
-- Dashboard: total penjualan, jumlah transaksi, jenis buah, total stok, grafik penjualan (harian, mingguan, bulanan), daftar stok menipis, dan transaksi terbaru
-- Pengelolaan data buah (lihat dan tambah buah)
-- Pengelolaan stok
-- Laporan penjualan
-- Manajemen pengguna (lihat, tambah, dan edit pengguna)
+## 📌 Tentang Proyek
 
-## Teknologi
+SEGARIA merupakan proyek pengembangan aplikasi Point of Sale (POS) untuk mempermudah proses penjualan dan pengelolaan toko buah secara terintegrasi.
 
-- [Next.js](https://nextjs.org/) (App Router)
-- React
-- TypeScript
-- <!-- Tambahkan: styling (misalnya Tailwind CSS), database, ORM, autentikasi, dan lainnya -->
+Melalui SEGARIA, pengguna dapat mengelola data buah, memantau ketersediaan stok, melakukan transaksi penjualan, serta melihat informasi operasional toko melalui satu aplikasi.
 
-## Prasyarat
+**Tujuan utama:**
+- Mempermudah proses transaksi penjualan.
+- Membantu pengelolaan data buah dan persediaan stok.
+- Menyediakan informasi penjualan secara terstruktur.
+- Mempermudah pemantauan aktivitas toko.
+- Menerapkan pembagian hak akses berdasarkan peran pengguna.
 
-- [Node.js](https://nodejs.org/) versi LTS terbaru
-- npm (atau yarn, pnpm, bun)
-- <!-- Tambahkan kebutuhan lain, misalnya database -->
+## ✨ Fitur Aplikasi
 
-## Instalasi dan Menjalankan
+### 🔐 1. Autentikasi
+- Halaman login pengguna.
+- Pengelolaan sesi pengguna.
+- Pembagian hak akses Admin dan Kasir.
+- Fitur logout.
 
-1. Clone repositori ini:
+### 📊 2. Dashboard
+- Ringkasan informasi operasional toko.
+- Informasi total penjualan dan transaksi.
+- Ringkasan data buah dan persediaan stok.
+- Grafik penjualan.
+- Informasi stok menipis.
+- Daftar transaksi terbaru.
 
-   ```bash
-   git clone https://github.com/TheBubble11/SEGARIA.git
-   cd SEGARIA
-   ```
+### 🍎 3. Manajemen Data Buah
+- Menampilkan data buah.
+- Mengelola informasi produk.
+- Pengelompokan buah berdasarkan kategori.
 
-2. Pasang dependensi:
+### 📦 4. Manajemen Stok
+- Memantau ketersediaan stok buah.
+- Mengelola jumlah persediaan.
+- Membantu mengidentifikasi stok yang menipis.
 
-   ```bash
-   npm install
-   ```
+### 🛒 5. Transaksi Penjualan
+- Mengelola proses transaksi.
+- Memilih produk yang dijual.
+- Menghitung jumlah dan harga pembelian.
+- Mengelola informasi pembayaran.
 
-3. <!-- Jika ada, salin file environment dan isi nilainya -->
-   ```bash
-   cp .env.example .env.local
-   ```
+### 🧾 6. Riwayat Transaksi
+- Menampilkan catatan transaksi.
+- Membantu penelusuran transaksi sebelumnya.
 
-4. Jalankan server pengembangan:
+### 📈 7. Laporan
+- Menyajikan informasi penjualan.
+- Membantu pemantauan aktivitas operasional toko.
 
-   ```bash
-   npm run dev
-   ```
+### 👥 8. Manajemen Pengguna
+- Menampilkan data pengguna.
+- Mengelola informasi pengguna sesuai hak akses.
 
-5. Buka [http://localhost:3000](http://localhost:3000) di browser.
+> Catatan: Daftar fitur merupakan cakupan pengembangan aplikasi. Ketersediaan dan status implementasi setiap fitur mengikuti kondisi kode terbaru.
 
-## Struktur Folder
+## 🛠️ Teknologi yang Digunakan
 
+| Teknologi | Kegunaan |
+|---|---|
+| Next.js | Framework aplikasi web |
+| React | Pembangunan antarmuka pengguna |
+| TypeScript | Pengembangan JavaScript dengan sistem tipe |
+| Tailwind CSS | Styling dan pengaturan tampilan |
+| Node.js | Runtime JavaScript |
+| npm | Pengelolaan dependensi |
+
+## 💻 Persyaratan Sistem
+
+Sebelum menjalankan proyek, pastikan perangkat telah memiliki:
+
+- Node.js versi LTS.
+- npm.
+- Git.
+- Code editor seperti Visual Studio Code.
+
+## 🚀 Instalasi dan Menjalankan Proyek
+
+### 1. Clone Repository
+
+```bash
+git clone https://github.com/TheBubble11/SEGARIA.git
 ```
+
+### 2. Masuk ke Direktori Proyek
+
+```bash
+cd SEGARIA
+```
+
+### 3. Install Dependencies
+
+```bash
+npm install
+```
+
+### 4. Jalankan Development Server
+
+```bash
+npm run dev
+```
+
+### 5. Buka Aplikasi
+
+Buka browser dan akses:
+
+```text
+http://localhost:3000
+```
+
+## 📁 Struktur Proyek
+
+Struktur direktori utama SEGARIA:
+
+```text
 SEGARIA/
-├── public/          # Aset statis (gambar, ikon)
-└── src/
-    ├── app/         # Halaman dan layout (App Router)
-    ├── components/  # Komponen UI yang dipakai ulang
-    ├── hooks/       # Custom React hooks
-    ├── lib/         # Fungsi bantu dan konfigurasi
-    └── types/       # Definisi tipe TypeScript
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── login/
+│   │   ├── dashboard/
+│   │   ├── buah/
+│   │   ├── stok/
+│   │   ├── transaksi/
+│   │   ├── riwayat/
+│   │   ├── laporan/
+│   │   ├── pengguna/
+│   │   ├── pengaturan/
+│   │   └── logout/
+│   │
+│   ├── components/
+│   │   ├── auth/
+│   │   ├── layout/
+│   │   ├── pos/
+│   │   └── ui/
+│   │
+│   ├── context/
+│   ├── hooks/
+│   ├── lib/
+│   └── types/
+│
+├── .gitattributes
+├── .gitignore
+├── package.json
+├── package-lock.json
+├── README.md
+└── LICENSE
 ```
 
-## Desain
+*Catatan: Struktur di atas merupakan gambaran direktori utama. Detail file dapat berubah mengikuti pengembangan proyek.*
 
-Desain antarmuka dibuat di Figma <https://www.figma.com/design/WcxfhyCzrhfewc3MjWIXP1/Untitled?node-id=0-1&t=RUmKhBVLshE5IQct-0>
+## 🎨 Desain Antarmuka
 
-## Lisensi
+Desain antarmuka SEGARIA dirancang menggunakan Figma sebagai acuan visual dan pengalaman pengguna.
 
-MIT License
+Implementasi aplikasi mengacu pada desain tersebut agar konsistensi tampilan dan interaksi tetap terjaga.
 
-Copyright (c) 2026 TheBubble11
+## 👨‍💻 Tim Pengembang
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+SEGARIA dikembangkan secara kolaboratif sebagai proyek pengembangan perangkat lunak.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+Setiap anggota tim bertanggung jawab terhadap bagian pengembangan dan integrasi fitur sesuai pembagian tugas.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+Repository GitHub:
+
+https://github.com/TheBubble11/SEGARIA
+
+## 📄 Lisensi
+
+Informasi lisensi proyek dapat dilihat pada file [LICENSE](./LICENSE) di repository ini.
+
+---
+
+<p align="center">
+  <strong>SEGARIA</strong><br/>
+  Sistem Penjualan dan Manajemen Toko Buah
+</p>

@@ -1,29 +1,40 @@
-import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
-import './globals.css';
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+import "./globals.css";
+import { AuthProvider } from "@/context/AuthContext";
+import { StoreProvider } from "@/context/StoreContext";
+import { ToastViewport } from "@/components/ui/Primitives";
 
 const geistSans = Geist({
-  variable: '--font-geist-sans',
-  subsets: ['latin'],
+  subsets: ["latin"],
+  variable: "--font-geist-sans",
 });
 
 const geistMono = Geist_Mono({
-  variable: '--font-geist-mono',
-  subsets: ['latin'],
+  subsets: ["latin"],
+  variable: "--font-geist-mono",
 });
 
 export const metadata: Metadata = {
-  title: 'PTB — Penjualan Toko Buah',
-  description: 'Tampilan POS Penjualan Toko Buah PTB',
+  title: "SEGARIA — Sistem Penjualan Toko Buah",
+  description:
+    "Aplikasi kasir (POS) dan manajemen stok toko buah SEGARIA.",
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-[#F8F8F8] text-[#1E2420]">{children}</body>
+      <body className="min-h-full bg-[#F6F8F7] text-[#14221A]">
+        <AuthProvider>
+          <StoreProvider>
+            {children}
+            <ToastViewport />
+          </StoreProvider>
+        </AuthProvider>
+      </body>
     </html>
   );
 }
