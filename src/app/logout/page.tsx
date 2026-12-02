@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { LogoutIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 
 export default function LogoutPage() {
@@ -85,7 +86,14 @@ export default function LogoutPage() {
               disabled={isLoggingOut}
               onClick={handleConfirmLogout}
             >
-              {isLoggingOut ? "Keluar..." : "Ya, logout"}
+              {isLoggingOut ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>Keluar...</span>
+                </>
+              ) : (
+                "Ya, logout"
+              )}
             </Button>
           </div>
         </div>

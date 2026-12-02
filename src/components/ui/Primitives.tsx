@@ -321,17 +321,29 @@ export function ToastViewport() {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="no-print fixed bottom-5 right-5 z-[60] flex w-full max-w-sm flex-col gap-2.5">
+    <div
+      role="status"
+      aria-live="polite"
+      className="no-print fixed bottom-5 right-5 z-[60] flex w-full max-w-sm flex-col gap-2.5"
+    >
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="flex items-start gap-3 rounded-2xl border border-[#DCE5DF] bg-white px-4 py-3.5 shadow-lg"
+          className={`flex items-start gap-3 rounded-2xl border bg-white px-4 py-3.5 shadow-lg ${
+            toast.variant === "error"
+              ? "border-[#FECACA]"
+              : toast.variant === "info"
+                ? "border-[#BFDBFE]"
+                : "border-[#C6E5D4]"
+          }`}
         >
           <div
             className={`mt-0.5 shrink-0 ${
               toast.variant === "error"
                 ? "text-[#DC2626]"
-                : "text-[#14613B]"
+                : toast.variant === "info"
+                  ? "text-[#2563EB]"
+                  : "text-[#14613B]"
             }`}
           >
             {toast.variant === "error" ? (
@@ -346,8 +358,9 @@ export function ToastViewport() {
           </div>
           <button
             type="button"
+            aria-label="Tutup notifikasi"
             onClick={() => dismissToast(toast.id)}
-            className="rounded-md p-1 text-[#8A9990] hover:bg-[#F1F5F2] hover:text-[#14221A]"
+            className="rounded-md p-1 text-[#8A9990] hover:bg-[#F1F5F2] hover:text-[#14221A] cursor-pointer"
           >
             <XIcon size={15} />
           </button>

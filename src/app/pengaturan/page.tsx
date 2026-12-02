@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button, StatusBadge } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 import {
   formatQuantity,
@@ -12,14 +13,16 @@ import {
 import type { StoreSettings } from "@/types";
 
 export default function PengaturanPage() {
-  const { settings, updateSettings } = useStore();
+  const { settings, updateSettings, lastSyncedAt } = useStore();
   const [form, setForm] = useState<StoreSettings>(settings);
   const [defaultMinStockInput, setDefaultMinStockInput] = useState(() =>
     formatQuantity(settings.defaultMinStock)
   );
+  const [isSaving, setIsSaving] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     const parsedMinStock =
       defaultMinStockInput.trim() === ""
         ? 5
@@ -30,7 +33,13 @@ export default function PengaturanPage() {
     };
     setForm(nextForm);
     setDefaultMinStockInput(formatQuantity(parsedMinStock));
-    updateSettings(nextForm);
+
+    setIsSaving(true);
+    try {
+      await updateSettings(nextForm);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -236,7 +245,7 @@ export default function PengaturanPage() {
             </div>
           </section>
 
-          {/* Status Koneksi Backend (Placeholder Integrasi) */}
+          {/* Status Koneksi Backend */}
           <section className="rounded-2xl border border-[#DCE8E0] bg-[#F2F8F4] p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -244,12 +253,14 @@ export default function PengaturanPage() {
                   Status Integrasi Backend
                 </h3>
                 <p className="mt-0.5 text-xs text-[#546B5E]">
-                  Saat ini berjalan dalam mode Frontend Prototype (data disimpan
-                  di state lokal). Struktur tipe data dan slot CRUD sudah siap
-                  disambungkan ke REST API / database backend.
+                  Aplikasi terhubung ke Next.js API Route Handlers dan database
+                  Supabase PostgreSQL
+                  {lastSyncedAt
+                    ? ` (sinkron terakhir pukul ${lastSyncedAt}).`
+                    : "."}
                 </p>
               </div>
-              <StatusBadge label="Mode Prototype" tone="green" />
+              <StatusBadge label="Terhubung (Supabase)" tone="green" />
             </div>
           </section>
 
@@ -257,6 +268,7 @@ export default function PengaturanPage() {
             <Button
               type="button"
               variant="secondary"
+              disabled={isSaving}
               onClick={() => {
                 setForm(settings);
                 setDefaultMinStockInput(formatQuantity(settings.defaultMinStock));
@@ -264,7 +276,16 @@ export default function PengaturanPage() {
             >
               Reset
             </Button>
-            <Button type="submit">Simpan Perubahan</Button>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>Menyimpan...</span>
+                </>
+              ) : (
+                "Simpan Perubahan"
+              )}
+            </Button>
           </div>
         </form>
       </div>

@@ -17,6 +17,8 @@ const ADMIN_ONLY_PREFIXES = [
   "/api/reports",
   "/pengguna",
   "/pengaturan",
+  "/aktivitas",
+  "/api/audit-logs",
   "/admin",
 ];
 

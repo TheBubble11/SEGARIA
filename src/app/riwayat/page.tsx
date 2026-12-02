@@ -156,7 +156,7 @@ export default function RiwayatTransaksiPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <h2 className="text-sm font-bold text-[#14221A]">Semua Transaksi</h2>
           <span className="text-xs text-[#6E7E75] tabular-nums">
-            {transactions.length} transaksi • {formatRupiah(totalRevenue)}
+            {filteredTransactions.length} transaksi • {formatRupiah(totalRevenue)}
           </span>
         </div>
 

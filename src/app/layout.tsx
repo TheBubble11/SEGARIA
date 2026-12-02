@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { StoreProvider } from "@/context/StoreContext";
 import { ToastViewport } from "@/components/ui/Primitives";
+import { LoadingPopup } from "@/components/ui/Feedback";
 
 export const metadata: Metadata = {
   title: "SEGARIA — Sistem Penjualan Toko Buah",
@@ -18,6 +19,7 @@ export default function RootLayout({
     <html lang="id" className="h-full antialiased">
       <body className="min-h-full bg-[#F6F8F7] text-[#14221A]">
         <StoreProvider>
+          <LoadingPopup />
           {children}
           <ToastViewport />
         </StoreProvider>

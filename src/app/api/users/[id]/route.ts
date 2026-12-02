@@ -59,6 +59,13 @@ export async function DELETE(
   if (auth.errorResponse) return auth.errorResponse;
 
   const { id } = await params;
+  if (id === auth.profile.id) {
+    return NextResponse.json(
+      { error: "Anda tidak dapat menghapus akun yang sedang digunakan." },
+      { status: 400 }
+    );
+  }
+
   const { error } = await auth.supabase.from("profiles").delete().eq("id", id);
 
   if (error) {

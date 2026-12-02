@@ -27,6 +27,7 @@ import {
   SearchBar,
   StatusBadge,
 } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 import {
   formatQuantity,
@@ -133,8 +134,14 @@ function CartQuantityInput({
 
 export default function TransaksiPage() {
   const router = useRouter();
-  const { fruits, transactions, settings, activeUser, createTransaction, showToast } =
-    useStore();
+  const {
+    fruits,
+    transactions,
+    settings,
+    activeUser,
+    createTransaction,
+    showToast,
+  } = useStore();
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<"Semua" | FruitCategory>("Semua");
@@ -797,7 +804,14 @@ export default function TransaksiPage() {
               onClick={handlePayClick}
               className="w-full text-sm font-bold tracking-wide uppercase"
             >
-              {isProcessing ? "MEMPROSES..." : "BAYAR"}
+              {isProcessing ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>MEMPROSES...</span>
+                </>
+              ) : (
+                "BAYAR"
+              )}
             </Button>
 
             <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#7A8B81]">
@@ -896,9 +910,14 @@ export default function TransaksiPage() {
               disabled={isProcessing}
               onClick={() => void finalizeSale("QRIS")}
             >
-              {isProcessing
-                ? "Memproses Pembayaran..."
-                : "Konfirmasi Pembayaran QRIS"}
+              {isProcessing ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>Memproses Pembayaran...</span>
+                </>
+              ) : (
+                "Konfirmasi Pembayaran QRIS"
+              )}
             </Button>
             <Button
               variant="secondary"

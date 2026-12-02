@@ -15,9 +15,12 @@ import {
   LogoutIcon,
   MenuIcon,
   ReportIcon,
+  ShieldCheckIcon,
+  UsersIcon,
   XIcon,
 } from "@/components/ui/icons";
 import { SearchBar, StatusBadge } from "@/components/ui/Primitives";
+import { StatusBanner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 import { getStockStatus } from "@/lib/format";
 
@@ -28,6 +31,8 @@ const MAIN_MENU = [
   { label: "Transaksi Penjualan", href: "/transaksi", icon: BasketIcon, adminOnly: false },
   { label: "Riwayat Transaksi", href: "/riwayat", icon: HistoryIcon, adminOnly: false },
   { label: "Laporan Penjualan", href: "/laporan", icon: ReportIcon, adminOnly: true },
+  { label: "Pengguna", href: "/pengguna", icon: UsersIcon, adminOnly: true },
+  { label: "Log Aktivitas", href: "/aktivitas", icon: ShieldCheckIcon, adminOnly: true },
 ];
 
 const BOTTOM_MENU = [
@@ -51,6 +56,8 @@ export function AppShell({
     fruits,
     activeUser,
     settings,
+    dataError,
+    refreshAll,
     globalSearch,
     setGlobalSearch,
   } = useStore();
@@ -348,13 +355,22 @@ export function AppShell({
                     </div>
                     <div className="my-1.5 border-t border-[#EBF0ED]" />
                     {isAdmin && (
-                      <Link
-                        href="/pengaturan"
-                        onClick={() => setProfileOpen(false)}
-                        className="block rounded-xl px-3 py-2 text-xs font-medium text-[#2A3B31] hover:bg-[#F5F8F6]"
-                      >
-                        Pengaturan Toko
-                      </Link>
+                      <>
+                        <Link
+                          href="/pengguna"
+                          onClick={() => setProfileOpen(false)}
+                          className="block rounded-xl px-3 py-2 text-xs font-medium text-[#2A3B31] hover:bg-[#F5F8F6]"
+                        >
+                          Kelola Pengguna
+                        </Link>
+                        <Link
+                          href="/pengaturan"
+                          onClick={() => setProfileOpen(false)}
+                          className="block rounded-xl px-3 py-2 text-xs font-medium text-[#2A3B31] hover:bg-[#F5F8F6]"
+                        >
+                          Pengaturan Toko
+                        </Link>
+                      </>
                     )}
                     <Link
                       href="/logout"
@@ -370,7 +386,20 @@ export function AppShell({
           </header>
         )}
 
-        <main className="flex-1">{children}</main>
+        <main className="flex-1">
+          {dataError && (
+            <div className="mx-auto max-w-[1400px] px-4 pt-4 sm:px-7">
+              <StatusBanner
+                variant="error"
+                title="Gangguan sinkronisasi data"
+                message={dataError}
+                actionLabel="Muat Ulang"
+                onAction={() => void refreshAll()}
+              />
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

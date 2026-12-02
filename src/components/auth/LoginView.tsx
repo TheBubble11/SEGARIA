@@ -9,6 +9,7 @@ import {
   ShieldCheckIcon,
 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 import type { StaffUser } from "@/types";
 
@@ -46,23 +47,27 @@ export function LoginView() {
       };
 
       if (!res.ok || !json.user) {
-        setErrorMsg(json.error ?? "Email/username atau password salah.");
+        const msg = json.error ?? "Email/username atau password salah.";
+        setErrorMsg(msg);
+        showToast("Login gagal", msg, "error");
         return;
       }
 
       await refreshAll();
 
       showToast(
-        `Selamat datang, ${json.user.name}`,
-        `Berhasil masuk ke ${settings.storeName} sebagai ${
+        "Login berhasil",
+        `Selamat datang, ${json.user.name} (${
           json.user.role === "Admin" ? "Admin/Pemilik" : "Kasir"
-        }.`
+        }).`
       );
 
       router.refresh();
       router.push(json.user.role === "Kasir" ? "/transaksi" : "/dashboard");
     } catch {
-      setErrorMsg("Gagal terhubung ke server backend. Silakan coba lagi.");
+      const msg = "Gagal terhubung ke server backend. Silakan coba lagi.";
+      setErrorMsg(msg);
+      showToast("Login gagal", msg, "error");
     } finally {
       setIsSubmitting(false);
     }
@@ -184,7 +189,14 @@ export function LoginView() {
               className="w-full"
               disabled={isSubmitting}
             >
-              {isSubmitting ? "Memproses..." : "Masuk"}
+              {isSubmitting ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>Memproses...</span>
+                </>
+              ) : (
+                "Masuk"
+              )}
             </Button>
 
             <p className="pt-1 text-center text-xs text-[#73847A]">

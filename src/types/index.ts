@@ -96,3 +96,31 @@ export interface ToastItem {
   description: string;
   variant: ToastVariant;
 }
+
+export type AuditAction =
+  | "CREATE"
+  | "UPDATE"
+  | "DELETE"
+  | "STOCK_UPDATE"
+  | "TRANSACTION";
+
+export type AuditEntityType =
+  | "fruits"
+  | "transactions"
+  | "profiles"
+  | "store_settings";
+
+export interface AuditLog {
+  id: string;
+  actorId: string | null;
+  actorName: string;
+  actorRole: string;
+  action: AuditAction;
+  entityType: AuditEntityType;
+  entityId: string;
+  summary: string;
+  oldData: Record<string, unknown> | null;
+  newData: Record<string, unknown> | null;
+  createdAt: string;
+  formattedTime: string;
+}
