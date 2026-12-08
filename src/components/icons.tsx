@@ -70,9 +70,15 @@ export function StockIcon(props: IconProps) {
       aria-hidden="true"
       {...props}
     >
-      <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-      <path d="m3.3 7 8.7 5 8.7-5" />
-      <path d="M12 22V12" />
+      <path d="M12 3 8 5.2v4.6L12 12l4-2.2V5.2L12 3Z" />
+      <path d="M12 12V7.4" />
+      <path d="M8 5.2 12 7.4l4-2.2" />
+      <path d="M7 11.5 3 13.7v4.6L7 20.5l4-2.2v-4.6L7 11.5Z" />
+      <path d="M7 20.5v-4.6" />
+      <path d="m3 13.7 4 2.2 4-2.2" />
+      <path d="m17 11.5-4 2.2v4.6l4 2.2 4-2.2v-4.6l-4-2.2Z" />
+      <path d="M17 20.5v-4.6" />
+      <path d="m13 13.7 4 2.2 4-2.2" />
     </svg>
   );
 }
@@ -131,8 +137,12 @@ export function ReportIcon(props: IconProps) {
       aria-hidden="true"
       {...props}
     >
-      <path d="M3 3v18h18" />
-      <path d="m19 9-5 5-4-4-3 3" />
+      <path d="M12 16v5" />
+      <path d="M16 14v7" />
+      <path d="M20 10v11" />
+      <path d="M22 3l-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15" />
+      <path d="M4 18v3" />
+      <path d="M8 14v7" />
     </svg>
   );
 }

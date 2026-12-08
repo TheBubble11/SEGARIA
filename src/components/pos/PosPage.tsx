@@ -184,7 +184,7 @@ export function PosPage() {
     }
 
     setNavNotice(
-      `Menu "${item.label}" tersedia pada modul terpisah — tampilan aktif saat ini adalah Transaksi Penjualan.`,
+      `Tampilan frontend saat ini difokuskan pada halaman Transaksi Penjualan (menu "${item.label}" bersifat simulasi tanpa backend).`,
     );
   };
 

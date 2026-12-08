@@ -16,7 +16,7 @@ interface ProductCatalogProps {
   fruits: FruitProduct[];
   totalCatalogCount: number;
   searchQuery: string;
-  onSearchChange: (query: string) => void;
+  onSearchChange: (value: string) => void;
   selectedCategory: FruitCategory;
   onSelectCategory: (category: FruitCategory) => void;
   showAll: boolean;
@@ -28,7 +28,7 @@ interface ProductCatalogProps {
 }
 
 /**
- * Interactive fruit catalog with live search, category filters, and add-to-cart actions.
+ * Interactive fruit catalog with search, category pills, and stock-aware add actions.
  */
 export function ProductCatalog({
   fruits,
@@ -63,28 +63,28 @@ export function ProductCatalog({
         </div>
       </header>
 
-      {/* Search Box */}
-      <label className="mb-3.5 flex items-center gap-2.5 rounded-xl border border-[#E6E8E6] bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] focus-within:border-[#408254]">
-        <SearchIcon className="h-4 w-4 shrink-0 text-[#9AA09C]" />
+      {/* Search Input */}
+      <div className="relative mb-3.5">
+        <SearchIcon className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#9AA09C]" />
         <input
-          type="text"
+          type="search"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
           placeholder={POS_HEADER.searchPlaceholder}
-          aria-label="Cari nama buah"
-          className="w-full bg-transparent text-[13px] text-[#1E2420] placeholder:text-[#8C928E] focus:outline-none"
+          aria-label={POS_HEADER.searchPlaceholder}
+          className="w-full rounded-xl border border-[#E6E8E6] bg-white py-2.5 pr-9 pl-10 text-[13px] text-[#1E2420] shadow-[0_1px_2px_rgba(0,0,0,0.02)] placeholder:text-[#8C928E] focus:border-[#408254] focus:outline-none"
         />
-        {searchQuery.length > 0 && (
+        {searchQuery && (
           <button
             type="button"
             onClick={() => onSearchChange('')}
             aria-label="Hapus pencarian"
-            className="cursor-pointer rounded-md p-0.5 text-[#8C928E] transition-colors hover:bg-[#F1F2F1] hover:text-[#1E2420]"
+            className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[#8C928E] hover:bg-[#F2F4F3] hover:text-[#1E2420]"
           >
             <CloseIcon className="h-3.5 w-3.5" />
           </button>
         )}
-      </label>
+      </div>
 
       {/* Category Filter Pills */}
       <div
@@ -101,9 +101,9 @@ export function ProductCatalog({
               onClick={() => onSelectCategory(category)}
               aria-pressed={active}
               className={cn(
-                'cursor-pointer rounded-lg px-3.5 py-1.5 text-[12px] font-medium leading-none transition-colors',
+                'cursor-pointer rounded-lg px-3.5 py-2 text-[12px] font-medium leading-none transition-colors',
                 active
-                  ? 'bg-[#408254] text-white'
+                  ? 'bg-[#3F8352] text-white'
                   : 'border border-[#E6E8E6] bg-white text-[#5A605D] hover:border-[#C9D3CC] hover:text-[#1E2420]',
               )}
             >
@@ -113,7 +113,7 @@ export function ProductCatalog({
         })}
       </div>
 
-      {/* Fruit Cards Grid */}
+      {/* 3x2 Fruit Cards Grid */}
       {fruits.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D8DDD9] bg-white px-6 py-12 text-center">
           <p className="text-[14px] font-semibold text-[#1E2420]">
@@ -141,9 +141,9 @@ export function ProductCatalog({
             return (
               <article
                 key={fruit.id}
-                className="flex flex-col rounded-xl border border-[#EAECEB] bg-white p-2.5 shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
+                className="flex flex-col rounded-xl border border-[#EAECEB] bg-white p-3 shadow-[0_1px_2px_rgba(0,0,0,0.025)]"
               >
-                <div className="relative mb-2.5 aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#E4E2DD]">
+                <div className="relative mb-2.5 aspect-[16/9] w-full overflow-hidden rounded-lg bg-[#DEDAD5]">
                   <Image
                     src={fruit.image}
                     alt={fruit.name}
@@ -151,7 +151,10 @@ export function ProductCatalog({
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 220px"
                     className="object-cover"
                     priority={fruit.featured}
-                    unoptimized={fruit.image.endsWith('.svg')}
+                    unoptimized={
+                      fruit.image.startsWith('/images/pos/') ||
+                      fruit.image.endsWith('.svg')
+                    }
                   />
                 </div>
 
@@ -159,12 +162,12 @@ export function ProductCatalog({
                   <h2 className="text-[14px] font-bold text-[#1E2420]">
                     {fruit.name}
                   </h2>
-                  <p className="mt-0.5 text-[13px] font-bold text-[#3D7D50] tabular-nums">
+                  <p className="mt-0.5 text-[12.5px] font-semibold text-[#3D7D50] tabular-nums">
                     {formatIdr(fruit.pricePerKg)}/kg
                   </p>
                   <p
                     className={cn(
-                      'mt-0.5 text-[11.5px]',
+                      'mt-0.5 text-[11px]',
                       outOfStock
                         ? 'font-medium text-[#C94B4B]'
                         : 'text-[#7A807C]',
@@ -179,10 +182,10 @@ export function ProductCatalog({
                   disabled={outOfStock || maxReached}
                   onClick={() => onAddFruit(fruit.id)}
                   className={cn(
-                    'mt-2.5 w-full rounded-lg py-1.5 text-center text-[12px] font-semibold transition-colors',
+                    'mt-2.5 flex h-9 w-full items-center justify-center rounded-lg text-center text-[12px] font-semibold transition-colors',
                     outOfStock || maxReached
-                      ? 'cursor-not-allowed bg-[#E8EAE8] text-[#797F7B]'
-                      : 'cursor-pointer bg-[#ECF6EE] text-[#306841] hover:bg-[#DCF0E2] active:bg-[#CFEAD7]',
+                      ? 'cursor-not-allowed bg-[#E8EAE7] text-[#797F7B]'
+                      : 'cursor-pointer bg-[#EEF5EE] text-[#306843] hover:bg-[#DFEFE2] active:bg-[#D0E8D5]',
                   )}
                 >
                   {outOfStock
