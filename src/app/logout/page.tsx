@@ -1,22 +1,39 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { LogoutIcon } from "@/components/ui/icons";
 import { Button } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 
 export default function LogoutPage() {
   const router = useRouter();
-  const { activeUser, settings, showToast } = useStore();
+  const { activeUser, settings, clearSession, showToast } = useStore();
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
-  const handleConfirmLogout = () => {
-    showToast(
-      "Berhasil keluar",
-      `Anda telah keluar dari akun ${activeUser.name}.`
-    );
-    router.push("/login");
+  const handleConfirmLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      const currentName = activeUser.name;
+      const res = await fetch("/api/auth/logout", { method: "POST" });
+      if (!res.ok) {
+        const json = (await res.json()) as { error?: string };
+        showToast("Gagal keluar", json.error ?? "Gagal logout", "error");
+        return;
+      }
+
+      clearSession();
+      showToast(
+        "Berhasil keluar",
+        `Anda telah keluar dari akun ${currentName}.`
+      );
+      router.refresh();
+      router.push("/login");
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
@@ -41,7 +58,8 @@ export default function LogoutPage() {
               Akun Saat Ini
             </div>
             <div className="mt-1 text-sm font-bold text-[#14221A]">
-              {activeUser.name.split(" ")[0]} • {activeUser.role}
+              {activeUser.name} •{" "}
+              {activeUser.role === "Admin" ? "Admin/Pemilik" : "Kasir"}
             </div>
           </div>
 
@@ -54,12 +72,28 @@ export default function LogoutPage() {
             <Button
               variant="secondary"
               size="lg"
-              onClick={() => router.push("/dashboard")}
+              disabled={isLoggingOut}
+              onClick={() =>
+                router.push(
+                  activeUser.role === "Kasir" ? "/transaksi" : "/dashboard"
+                )
+              }
             >
               Batal
             </Button>
-            <Button size="lg" onClick={handleConfirmLogout}>
-              Ya, logout
+            <Button
+              size="lg"
+              disabled={isLoggingOut}
+              onClick={handleConfirmLogout}
+            >
+              {isLoggingOut ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>Keluar...</span>
+                </>
+              ) : (
+                "Ya, logout"
+              )}
             </Button>
           </div>
         </div>

@@ -13,13 +13,13 @@ import {
 import { StatusBadge, SummaryCard } from "@/components/ui/Primitives";
 import { SalesBarChart } from "@/components/ui/SalesBarChart";
 import { useStore } from "@/context/StoreContext";
+import { buildSalesChartData } from "@/lib/analytics";
 import {
   formatQuantity,
   formatRupiah,
   getFruitTotalStock,
   getStockStatus,
 } from "@/lib/format";
-import { SALES_CHART_DATA } from "@/lib/mock-data";
 
 export default function DashboardPage() {
   const { fruits, transactions } = useStore();
@@ -40,18 +40,10 @@ export default function DashboardPage() {
     [fruits]
   );
 
-  // Masukkan total transaksi saat ini ke slot terakhir grafik jika sudah ada transaksi
-  const chart = useMemo(() => {
-    const base = SALES_CHART_DATA[period];
-    if (totalSales === 0) return base;
-    const points = base.points.map((pt, idx) =>
-      idx === base.points.length - 1
-        ? { ...pt, value: totalSales, transactions: trxCount, highlight: true }
-        : pt
-    );
-    const maxVal = Math.max(base.maxVal, totalSales * 1.25);
-    return { ...base, points, maxVal };
-  }, [period, totalSales, trxCount]);
+  const chart = useMemo(
+    () => buildSalesChartData(transactions, period),
+    [period, transactions]
+  );
 
   const recentTransactions = transactions.slice(0, 5);
 

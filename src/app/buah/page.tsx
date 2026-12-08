@@ -16,6 +16,7 @@ import {
   SearchBar,
   StatusBadge,
 } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 import {
   formatQuantity,
@@ -40,8 +41,14 @@ const UNITS: FruitUnit[] = ["kg", "sisir", "buah", "pack"];
 const PAGE_SIZE = 7;
 
 export default function DataBuahPage() {
-  const { fruits, settings, addFruit, updateFruit, deleteFruit, globalSearch } =
-    useStore();
+  const {
+    fruits,
+    settings,
+    addFruit,
+    updateFruit,
+    deleteFruit,
+    globalSearch,
+  } = useStore();
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<
@@ -63,6 +70,8 @@ export default function DataBuahPage() {
     undefined
   );
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Delete Confirmation Modal
@@ -128,8 +137,9 @@ export default function DataBuahPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     const errs: Record<string, string> = {};
     if (!name.trim()) errs.name = "Kolom ini wajib diisi.";
     if (!category) errs.category = "Pilih kategori buah.";
@@ -156,13 +166,18 @@ export default function DataBuahPage() {
       image: imagePreview,
     };
 
-    if (editingFruit) {
-      updateFruit(editingFruit.id, payload);
-    } else {
-      addFruit(payload);
-    }
+    setIsSaving(true);
+    try {
+      const ok = editingFruit
+        ? await updateFruit(editingFruit.id, payload)
+        : await addFruit(payload);
 
-    setModalOpen(false);
+      if (ok) {
+        setModalOpen(false);
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const resetFilters = () => {
@@ -567,12 +582,20 @@ export default function DataBuahPage() {
               type="button"
               variant="secondary"
               size="lg"
+              disabled={isSaving}
               onClick={() => setModalOpen(false)}
             >
               Batal
             </Button>
-            <Button type="submit" size="lg">
-              Simpan
+            <Button type="submit" size="lg" disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>Menyimpan...</span>
+                </>
+              ) : (
+                "Simpan"
+              )}
             </Button>
           </div>
         </form>
@@ -581,7 +604,9 @@ export default function DataBuahPage() {
       {/* Delete Confirmation Modal */}
       <Modal
         open={Boolean(deletingFruit)}
-        onClose={() => setDeletingFruit(null)}
+        onClose={() => {
+          if (!isDeleting) setDeletingFruit(null);
+        }}
         title="Hapus Data Buah?"
         subtitle={`Buah "${deletingFruit?.name ?? ""}" akan dihapus dari katalog SEGARIA.`}
         maxWidthClass="max-w-sm"
@@ -589,18 +614,33 @@ export default function DataBuahPage() {
         <div className="grid grid-cols-2 gap-3 pt-2">
           <Button
             variant="secondary"
+            disabled={isDeleting}
             onClick={() => setDeletingFruit(null)}
           >
             Batal
           </Button>
           <Button
             variant="danger"
-            onClick={() => {
-              if (deletingFruit) deleteFruit(deletingFruit.id);
-              setDeletingFruit(null);
+            disabled={isDeleting}
+            onClick={async () => {
+              if (!deletingFruit || isDeleting) return;
+              setIsDeleting(true);
+              try {
+                const ok = await deleteFruit(deletingFruit.id);
+                if (ok) setDeletingFruit(null);
+              } finally {
+                setIsDeleting(false);
+              }
             }}
           >
-            Hapus
+            {isDeleting ? (
+              <>
+                <Spinner size="xs" />
+                <span>Menghapus...</span>
+              </>
+            ) : (
+              "Hapus"
+            )}
           </Button>
         </div>
       </Modal>

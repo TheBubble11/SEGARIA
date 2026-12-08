@@ -12,8 +12,8 @@ import { DatePickerCard } from "@/components/ui/DatePicker";
 import { Button, SummaryCard } from "@/components/ui/Primitives";
 import { SalesBarChart } from "@/components/ui/SalesBarChart";
 import { useStore } from "@/context/StoreContext";
+import { buildSalesChartData, getTransactionDate } from "@/lib/analytics";
 import { formatQuantity, formatRupiah, roundQuantity } from "@/lib/format";
-import { SALES_CHART_DATA } from "@/lib/mock-data";
 
 type ReportTab = "Hari Ini" | "Minggu Ini" | "Bulan Ini" | "Custom";
 
@@ -37,21 +37,58 @@ export default function LaporanPenjualanPage() {
   const [customPickerOpen, setCustomPickerOpen] = useState(false);
   const [rangeStart, setRangeStart] = useState(1);
   const [rangeEnd, setRangeEnd] = useState(7);
+  const [customRange, setCustomRange] = useState<{
+    start: Date;
+    end: Date;
+  } | null>(null);
+
+  const periodTransactions = useMemo(() => {
+    const now = new Date();
+    return transactions.filter((trx) => {
+      const dt = getTransactionDate(trx);
+      if (!dt) return true;
+      if (activeTab === "Hari Ini") {
+        return (
+          dt.getFullYear() === now.getFullYear() &&
+          dt.getMonth() === now.getMonth() &&
+          dt.getDate() === now.getDate()
+        );
+      }
+      if (activeTab === "Minggu Ini") {
+        const weekAgo = new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          now.getDate() - 6
+        );
+        return dt >= weekAgo && dt <= now;
+      }
+      if (activeTab === "Bulan Ini") {
+        return (
+          dt.getFullYear() === now.getFullYear() &&
+          dt.getMonth() === now.getMonth()
+        );
+      }
+      if (customRange) {
+        return dt >= customRange.start && dt <= customRange.end;
+      }
+      return true;
+    });
+  }, [transactions, activeTab, customRange]);
 
   const totalRevenue = useMemo(
-    () => transactions.reduce((sum, t) => sum + t.total, 0),
-    [transactions]
+    () => periodTransactions.reduce((sum, t) => sum + t.total, 0),
+    [periodTransactions]
   );
-  const totalTrx = transactions.length;
+  const totalTrx = periodTransactions.length;
   const totalItemsSold = useMemo(
-    () => transactions.reduce((sum, t) => sum + t.totalItems, 0),
-    [transactions]
+    () => periodTransactions.reduce((sum, t) => sum + t.totalItems, 0),
+    [periodTransactions]
   );
   const avgTrx = totalTrx > 0 ? Math.round(totalRevenue / totalTrx) : 0;
 
   const paymentSummary = useMemo(() => {
     if (totalTrx === 0) return "-";
-    const tunaiCount = transactions.filter(
+    const tunaiCount = periodTransactions.filter(
       (t) => t.paymentMethod === "Tunai"
     ).length;
     const tunaiPct = Math.round((tunaiCount / totalTrx) * 100);
@@ -59,14 +96,14 @@ export default function LaporanPenjualanPage() {
     if (qrisPct === 0) return `Tunai (100%)`;
     if (tunaiPct === 0) return `QRIS (100%)`;
     return `Tunai (${tunaiPct}%) • QRIS (${qrisPct}%)`;
-  }, [transactions, totalTrx]);
+  }, [periodTransactions, totalTrx]);
 
   const topProducts = useMemo(() => {
     const map = new Map<
       string,
       { name: string; qty: number; unit: string; revenue: number }
     >();
-    transactions.forEach((trx) => {
+    periodTransactions.forEach((trx) => {
       trx.items.forEach((item) => {
         const existing = map.get(item.fruitId);
         if (existing) {
@@ -85,22 +122,12 @@ export default function LaporanPenjualanPage() {
     return Array.from(map.values())
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 5);
-  }, [transactions]);
+  }, [periodTransactions]);
 
-  const chart = useMemo(() => {
-    const base = SALES_CHART_DATA[CHART_KEY_BY_TAB[activeTab]];
-    if (totalRevenue === 0) return base;
-    const points = base.points.map((pt, idx) =>
-      idx === base.points.length - 1
-        ? { ...pt, value: totalRevenue, transactions: totalTrx, highlight: true }
-        : pt
-    );
-    return {
-      ...base,
-      points,
-      maxVal: Math.max(base.maxVal, totalRevenue * 1.25),
-    };
-  }, [activeTab, totalRevenue, totalTrx]);
+  const chart = useMemo(
+    () => buildSalesChartData(periodTransactions, CHART_KEY_BY_TAB[activeTab]),
+    [activeTab, periodTransactions]
+  );
 
   const handleExport = () => {
     const csvRows = [
@@ -157,6 +184,9 @@ export default function LaporanPenjualanPage() {
                   onSelectRange={(s, e) => {
                     setRangeStart(s);
                     setRangeEnd(e);
+                  }}
+                  onSelectDateRange={(start, end) => {
+                    setCustomRange({ start, end });
                   }}
                 />
               </div>

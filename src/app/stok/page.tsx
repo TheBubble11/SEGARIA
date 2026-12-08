@@ -17,6 +17,7 @@ import {
   StatusBadge,
   SummaryCard,
 } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 import {
   formatQuantity,
@@ -45,6 +46,7 @@ export default function PengelolaanStokPage() {
   const [selectedFruitId, setSelectedFruitId] = useState<string>("");
   const [mode, setMode] = useState<"add" | "subtract" | "set">("add");
   const [amount, setAmount] = useState("10");
+  const [isSaving, setIsSaving] = useState(false);
 
   const effectiveSearch = (search || globalSearch).trim().toLowerCase();
 
@@ -91,12 +93,17 @@ export default function PengelolaanStokPage() {
     return val;
   }, [selectedFruit, mode, amount]);
 
-  const handleSaveStock = (e: React.FormEvent) => {
+  const handleSaveStock = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedFruitId) return;
+    if (!selectedFruitId || isSaving) return;
     const val = parseDecimalInput(amount);
-    updateFruitStock(selectedFruitId, mode, val);
-    setModalOpen(false);
+    setIsSaving(true);
+    try {
+      const ok = await updateFruitStock(selectedFruitId, mode, val);
+      if (ok) setModalOpen(false);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -397,12 +404,20 @@ export default function PengelolaanStokPage() {
                 type="button"
                 variant="secondary"
                 size="lg"
+                disabled={isSaving}
                 onClick={() => setModalOpen(false)}
               >
                 Batal
               </Button>
-              <Button type="submit" size="lg">
-                Simpan
+              <Button type="submit" size="lg" disabled={isSaving}>
+                {isSaving ? (
+                  <>
+                    <Spinner size="xs" />
+                    <span>Menyimpan...</span>
+                  </>
+                ) : (
+                  "Simpan"
+                )}
               </Button>
             </div>
           </form>

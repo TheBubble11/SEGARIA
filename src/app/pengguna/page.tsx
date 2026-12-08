@@ -10,6 +10,7 @@ import {
   SearchBar,
   StatusBadge,
 } from "@/components/ui/Primitives";
+import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
 import type { StaffUser, UserRole, UserStatus } from "@/types";
 
@@ -34,6 +35,8 @@ export default function PenggunaPage() {
   const [role, setRole] = useState<UserRole>("Kasir");
   const [status, setStatus] = useState<UserStatus>("Aktif");
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   // Delete confirmation
   const [deletingUser, setDeletingUser] = useState<StaffUser | null>(null);
@@ -83,30 +86,52 @@ export default function PenggunaPage() {
     setModalOpen(true);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !username.trim()) {
+    if (isSaving) return;
+    setErrorMsg("");
+
+    const cleanName = name.trim();
+    const cleanUsername = username.trim().toLowerCase();
+
+    if (!cleanName || !cleanUsername) {
       setErrorMsg("Nama lengkap dan username wajib diisi.");
       return;
     }
 
-    if (editingUser) {
-      updateUser(editingUser.id, {
-        name: name.trim(),
-        username: username.trim(),
-        role,
-        status,
-      });
-    } else {
-      addUser({
-        name: name.trim(),
-        username: username.trim(),
-        role,
-        status,
-      });
+    if (/\s/.test(cleanUsername)) {
+      setErrorMsg("Username tidak boleh mengandung spasi.");
+      return;
     }
 
-    setModalOpen(false);
+    if (!editingUser && password.length < 6) {
+      setErrorMsg("Password minimal 6 karakter.");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const ok = editingUser
+        ? await updateUser(editingUser.id, {
+            name: cleanName,
+            username: cleanUsername,
+            role,
+            status,
+          })
+        : await addUser({
+            name: cleanName,
+            username: cleanUsername,
+            password,
+            role,
+            status,
+          });
+
+      if (ok) {
+        setModalOpen(false);
+      }
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -375,12 +400,20 @@ export default function PenggunaPage() {
               type="button"
               variant="secondary"
               size="lg"
+              disabled={isSaving}
               onClick={() => setModalOpen(false)}
             >
               Batal
             </Button>
-            <Button type="submit" size="lg">
-              Simpan
+            <Button type="submit" size="lg" disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Spinner size="xs" />
+                  <span>Menyimpan...</span>
+                </>
+              ) : (
+                "Simpan"
+              )}
             </Button>
           </div>
         </form>
@@ -389,23 +422,43 @@ export default function PenggunaPage() {
       {/* Delete Confirmation Modal */}
       <Modal
         open={Boolean(deletingUser)}
-        onClose={() => setDeletingUser(null)}
+        onClose={() => {
+          if (!isDeleting) setDeletingUser(null);
+        }}
         title="Hapus Pengguna?"
         subtitle={`Akun "${deletingUser?.name ?? ""}" (${deletingUser?.username ?? ""}) akan dihapus.`}
         maxWidthClass="max-w-sm"
       >
         <div className="grid grid-cols-2 gap-3 pt-2">
-          <Button variant="secondary" onClick={() => setDeletingUser(null)}>
+          <Button
+            variant="secondary"
+            disabled={isDeleting}
+            onClick={() => setDeletingUser(null)}
+          >
             Batal
           </Button>
           <Button
             variant="danger"
-            onClick={() => {
-              if (deletingUser) deleteUser(deletingUser.id);
-              setDeletingUser(null);
+            disabled={isDeleting}
+            onClick={async () => {
+              if (!deletingUser || isDeleting) return;
+              setIsDeleting(true);
+              try {
+                const ok = await deleteUser(deletingUser.id);
+                if (ok) setDeletingUser(null);
+              } finally {
+                setIsDeleting(false);
+              }
             }}
           >
-            Hapus
+            {isDeleting ? (
+              <>
+                <Spinner size="xs" />
+                <span>Menghapus...</span>
+              </>
+            ) : (
+              "Hapus"
+            )}
           </Button>
         </div>
       </Modal>
