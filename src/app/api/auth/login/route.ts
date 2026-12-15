@@ -1,6 +1,100 @@
 import { NextResponse } from "next/server";
+import {
+  createClient as createSupabaseClient,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { mapDbProfile, type DbProfileRow } from "@/lib/server/mappers";
+import {
+  validateLoginInput,
+  type LoginApiResponse,
+} from "@/lib/auth-validation";
+
+async function checkAccountExists(
+  supabase: SupabaseClient,
+  email: string,
+  identifier: string,
+  usernameCandidate: string
+): Promise<boolean | null> {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (supabaseUrl && secretKey) {
+    const adminClient = createSupabaseClient(supabaseUrl, secretKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+
+    const perPage = 200;
+    for (let page = 1; page <= 10; page += 1) {
+      const { data: listData, error: listError } =
+        await adminClient.auth.admin.listUsers({ page, perPage });
+
+      if (listError || !listData) {
+        break;
+      }
+
+      const matchedAuthUser = listData.users.some(
+        (u) => u.email?.toLowerCase() === email
+      );
+      if (matchedAuthUser) {
+        return true;
+      }
+
+      if (listData.users.length < perPage) {
+        return false;
+      }
+    }
+
+    const normalizedIdentifier = identifier.toLowerCase();
+    const candidates =
+      usernameCandidate === normalizedIdentifier
+        ? [usernameCandidate]
+        : [usernameCandidate, normalizedIdentifier];
+
+    for (const candidate of candidates) {
+      const { data: profileRow, error: profileErr } = await adminClient
+        .from("profiles")
+        .select("id")
+        .ilike("username", candidate)
+        .limit(1)
+        .maybeSingle();
+
+      if (!profileErr && profileRow) {
+        return true;
+      }
+      if (profileErr) {
+        return null;
+      }
+    }
+
+    return false;
+  }
+
+  const { data: rpcExists, error: rpcError } = await supabase.rpc(
+    "check_login_identifier",
+    {
+      p_email: email,
+      p_username: usernameCandidate,
+    }
+  );
+  if (!rpcError && typeof rpcExists === "boolean") {
+    return rpcExists;
+  }
+
+  const { data: publicProfile, error: publicProfileError } = await supabase
+    .from("profiles")
+    .select("id")
+    .ilike("username", usernameCandidate)
+    .limit(1)
+    .maybeSingle();
+
+  if (!publicProfileError && publicProfile) {
+    return true;
+  }
+
+  return null;
+}
 
 export async function POST(request: Request) {
   try {
@@ -9,19 +103,17 @@ export async function POST(request: Request) {
       password?: string;
     };
 
-    const trimmed = (body.identifier ?? "").trim();
-    const password = body.password ?? "";
-
-    if (!trimmed || !password) {
-      return NextResponse.json(
-        { error: "Email/username dan password wajib diisi." },
-        { status: 400 }
-      );
+    const validation = validateLoginInput(body.identifier, body.password);
+    if (!validation.ok) {
+      const payload: LoginApiResponse = {
+        code: validation.code,
+        error: validation.error,
+      };
+      return NextResponse.json(payload, { status: 400 });
     }
 
-    const email = trimmed.includes("@")
-      ? trimmed.toLowerCase()
-      : `${trimmed.toLowerCase()}@segaria.com`;
+    const { identifier, email, usernameCandidate } = validation;
+    const password = body.password ?? "";
 
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword({
@@ -30,10 +122,34 @@ export async function POST(request: Request) {
     });
 
     if (error || !data.user) {
-      return NextResponse.json(
-        { error: "Email/username atau password salah." },
-        { status: 401 }
+      const accountExists = await checkAccountExists(
+        supabase,
+        email,
+        identifier,
+        usernameCandidate
       );
+
+      if (accountExists === false) {
+        const payload: LoginApiResponse = {
+          code: "EMAIL_NOT_FOUND",
+          error: "Email/Username salah",
+        };
+        return NextResponse.json(payload, { status: 401 });
+      }
+
+      if (accountExists === true) {
+        const payload: LoginApiResponse = {
+          code: "WRONG_PASSWORD",
+          error: "Kata Sandi salah",
+        };
+        return NextResponse.json(payload, { status: 401 });
+      }
+
+      const payload: LoginApiResponse = {
+        code: "INVALID_CREDENTIALS",
+        error: "Email/Username atau Kata Sandi salah",
+      };
+      return NextResponse.json(payload, { status: 401 });
     }
 
     const { data: profileRow, error: profileError } = await supabase
@@ -44,27 +160,35 @@ export async function POST(request: Request) {
 
     if (profileError || !profileRow) {
       await supabase.auth.signOut();
-      return NextResponse.json(
-        { error: "Profil staf tidak ditemukan. Hubungi Admin/Pemilik." },
-        { status: 403 }
-      );
+      const payload: LoginApiResponse = {
+        code: "PROFILE_NOT_FOUND",
+        error: "Profil staf tidak ditemukan. Hubungi Admin/Pemilik.",
+      };
+      return NextResponse.json(payload, { status: 403 });
     }
 
     if (profileRow.status !== "Aktif") {
       await supabase.auth.signOut();
-      return NextResponse.json(
-        { error: "Akun Anda sedang dinonaktifkan. Hubungi Admin/Pemilik." },
-        { status: 403 }
-      );
+      const payload: LoginApiResponse = {
+        code: "ACCOUNT_INACTIVE",
+        error: "Akun Anda sedang dinonaktifkan. Hubungi Admin/Pemilik.",
+      };
+      return NextResponse.json(payload, { status: 403 });
     }
 
-    return NextResponse.json({
-      user: mapDbProfile(profileRow as DbProfileRow),
-    });
+    const user = mapDbProfile(profileRow as DbProfileRow);
+    const payload: LoginApiResponse = {
+      code: "LOGIN_SUCCESS",
+      message: "Login Berhasil",
+      user,
+    };
+
+    return NextResponse.json(payload);
   } catch {
-    return NextResponse.json(
-      { error: "Terjadi kesalahan pada server saat login." },
-      { status: 500 }
-    );
+    const payload: LoginApiResponse = {
+      code: "SERVER_ERROR",
+      error: "Terjadi kesalahan pada server saat login.",
+    };
+    return NextResponse.json(payload, { status: 500 });
   }
 }

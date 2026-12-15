@@ -11,7 +11,10 @@ import {
 import { Button } from "@/components/ui/Primitives";
 import { Spinner } from "@/components/ui/Feedback";
 import { useStore } from "@/context/StoreContext";
-import type { StaffUser } from "@/types";
+import {
+  validateLoginInput,
+  type LoginApiResponse,
+} from "@/lib/auth-validation";
 
 export function LoginView() {
   const router = useRouter();
@@ -22,14 +25,16 @@ export function LoginView() {
   const [showPass, setShowPass] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
+    setSuccessMsg("");
 
-    const trimmed = identifier.trim();
-    if (!trimmed || !password) {
-      setErrorMsg("Email/username dan password wajib diisi.");
+    const validation = validateLoginInput(identifier, password);
+    if (!validation.ok) {
+      setErrorMsg(validation.error);
       return;
     }
 
@@ -38,25 +43,24 @@ export function LoginView() {
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier: trimmed, password }),
+        body: JSON.stringify({ identifier: validation.identifier, password }),
       });
 
-      const json = (await res.json()) as {
-        user?: StaffUser;
-        error?: string;
-      };
+      const json = (await res.json()) as LoginApiResponse;
 
       if (!res.ok || !json.user) {
-        const msg = json.error ?? "Email/username atau password salah.";
+        const msg = json.error ?? "Email/Username atau Kata Sandi salah";
         setErrorMsg(msg);
         showToast("Login gagal", msg, "error");
         return;
       }
 
+      const okMsg = json.message ?? "Login Berhasil";
+      setSuccessMsg(okMsg);
       await refreshAll();
 
       showToast(
-        "Login berhasil",
+        okMsg,
         `Selamat datang, ${json.user.name} (${
           json.user.role === "Admin" ? "Admin/Pemilik" : "Kasir"
         }).`
@@ -123,7 +127,16 @@ export function LoginView() {
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="mt-7 space-y-5">
+          <form onSubmit={handleLogin} noValidate className="mt-7 space-y-5">
+            {successMsg && (
+              <div
+                role="status"
+                className="rounded-xl border border-[#BBF7D0] bg-[#E8F5EE] px-3.5 py-2.5 text-xs font-medium text-[#14613B]"
+              >
+                {successMsg}
+              </div>
+            )}
+
             {errorMsg && (
               <div
                 role="alert"
@@ -144,9 +157,11 @@ export function LoginView() {
                 id="login-username"
                 type="text"
                 autoComplete="username"
-                required
                 value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
+                onChange={(e) => {
+                  setIdentifier(e.target.value);
+                  if (errorMsg) setErrorMsg("");
+                }}
                 placeholder="admin atau kasir"
                 disabled={isSubmitting}
                 className="h-11 w-full rounded-xl border border-[#DCE4DF] bg-white px-3.5 text-sm text-[#14221A] placeholder:text-[#9AA8A0] transition-colors focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15 disabled:opacity-60"
@@ -165,9 +180,11 @@ export function LoginView() {
                   id="login-password"
                   type={showPass ? "text" : "password"}
                   autoComplete="current-password"
-                  required
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errorMsg) setErrorMsg("");
+                  }}
                   placeholder="••••••••"
                   disabled={isSubmitting}
                   className="h-11 w-full rounded-xl border border-[#DCE4DF] bg-white pl-3.5 pr-11 text-sm text-[#14221A] placeholder:text-[#9AA8A0] transition-colors focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15 disabled:opacity-60"
@@ -176,7 +193,7 @@ export function LoginView() {
                   type="button"
                   onClick={() => setShowPass((v) => !v)}
                   aria-label="Tampilkan atau sembunyikan password"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-[#7A8B81] hover:text-[#14613B] cursor-pointer"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer rounded-md p-1 text-[#7A8B81] hover:text-[#14613B]"
                 >
                   {showPass ? <EyeOffIcon size={17} /> : <EyeIcon size={17} />}
                 </button>
