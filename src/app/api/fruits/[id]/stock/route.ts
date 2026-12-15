@@ -21,11 +21,32 @@ export async function PATCH(
     };
 
     const mode = body.mode;
-    const normalizedAmount = roundQuantity(Math.max(0, Number(body.amount ?? 0)));
-
     if (!mode || !["add", "subtract", "set"].includes(mode)) {
       return NextResponse.json(
         { error: "Mode perubahan stok tidak valid." },
+        { status: 400 }
+      );
+    }
+
+    if (body.amount === undefined || body.amount === null) {
+      return NextResponse.json(
+        { error: "Jumlah perubahan stok wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const rawAmount = Number(body.amount);
+    if (!Number.isFinite(rawAmount) || rawAmount < 0) {
+      return NextResponse.json(
+        { error: "Jumlah stok tidak valid atau bernilai negatif." },
+        { status: 400 }
+      );
+    }
+
+    const normalizedAmount = roundQuantity(rawAmount);
+    if ((mode === "add" || mode === "subtract") && normalizedAmount <= 0) {
+      return NextResponse.json(
+        { error: "Jumlah perubahan stok harus lebih dari 0." },
         { status: 400 }
       );
     }
@@ -44,10 +65,16 @@ export async function PATCH(
     }
 
     const currentStock = roundQuantity(Number(currentRow.stock));
+    if (mode === "subtract" && normalizedAmount > currentStock) {
+      return NextResponse.json(
+        { error: "Jumlah pengurangan melebihi stok saat ini." },
+        { status: 400 }
+      );
+    }
+
     let nextStock = currentStock;
     if (mode === "add") nextStock = currentStock + normalizedAmount;
-    if (mode === "subtract")
-      nextStock = Math.max(0, currentStock - normalizedAmount);
+    if (mode === "subtract") nextStock = currentStock - normalizedAmount;
     if (mode === "set") nextStock = normalizedAmount;
     nextStock = roundQuantity(Math.max(0, nextStock));
 

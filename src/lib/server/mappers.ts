@@ -262,3 +262,75 @@ export async function requireAdmin(): Promise<
 
   return auth;
 }
+
+const VALID_FRUIT_CATEGORIES: readonly FruitCategory[] = [
+  "Apel",
+  "Jeruk",
+  "Pisang",
+  "Mangga",
+  "Lainnya",
+];
+const VALID_FRUIT_UNITS: readonly FruitUnit[] = ["kg", "sisir", "buah", "pack"];
+
+export function parseFruitPayload(body: {
+  name?: unknown;
+  category?: unknown;
+  price?: unknown;
+  unit?: unknown;
+  stock?: unknown;
+  minStock?: unknown;
+  image?: unknown;
+}):
+  | {
+      ok: true;
+      data: {
+        name: string;
+        category: FruitCategory;
+        price: number;
+        unit: FruitUnit;
+        stock: number;
+        minStock: number;
+        image?: string;
+      };
+    }
+  | { ok: false; error: string } {
+  const name = typeof body.name === "string" ? body.name.trim() : "";
+  const category = body.category as FruitCategory;
+  const unit = body.unit as FruitUnit;
+  const rawPrice = Number(body.price);
+  const price = Math.round(rawPrice);
+  const rawStock = body.stock === undefined ? 0 : Number(body.stock);
+  const rawMinStock = body.minStock === undefined ? 5 : Number(body.minStock);
+
+  if (!name) {
+    return { ok: false, error: "Nama buah wajib diisi." };
+  }
+  if (!VALID_FRUIT_CATEGORIES.includes(category)) {
+    return { ok: false, error: "Kategori buah tidak valid." };
+  }
+  if (!VALID_FRUIT_UNITS.includes(unit)) {
+    return { ok: false, error: "Satuan buah tidak valid." };
+  }
+  if (!Number.isFinite(rawPrice) || price <= 0) {
+    return { ok: false, error: "Harga buah harus lebih dari 0." };
+  }
+  if (!Number.isFinite(rawStock) || rawStock < 0) {
+    return { ok: false, error: "Stok buah tidak boleh negatif." };
+  }
+  if (!Number.isFinite(rawMinStock) || rawMinStock < 0) {
+    return { ok: false, error: "Minimum stok tidak boleh negatif." };
+  }
+
+  return {
+    ok: true,
+    data: {
+      name,
+      category,
+      price,
+      unit,
+      stock: roundQuantity(rawStock),
+      minStock: roundQuantity(rawMinStock),
+      image: typeof body.image === "string" ? body.image : undefined,
+    },
+  };
+}

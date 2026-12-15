@@ -48,6 +48,7 @@ export default function DataBuahPage() {
     updateFruit,
     deleteFruit,
     globalSearch,
+    showToast,
   } = useStore();
 
   const [search, setSearch] = useState("");
@@ -128,6 +129,28 @@ export default function DataBuahPage() {
   const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowedTypes.includes(file.type)) {
+      showToast(
+        "Format foto tidak didukung",
+        "Gunakan file gambar JPG, PNG, atau WEBP.",
+        "error"
+      );
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      showToast(
+        "Ukuran foto terlalu besar",
+        "Maksimal ukuran foto adalah 2 MB.",
+        "error"
+      );
+      e.target.value = "";
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -141,11 +164,22 @@ export default function DataBuahPage() {
     e.preventDefault();
     if (isSaving) return;
     const errs: Record<string, string> = {};
-    if (!name.trim()) errs.name = "Kolom ini wajib diisi.";
+    if (!name.trim()) errs.name = "Nama buah wajib diisi.";
     if (!category) errs.category = "Pilih kategori buah.";
     const parsedPrice = Number(price);
-    if (!price || Number.isNaN(parsedPrice) || parsedPrice <= 0) {
-      errs.price = "Masukkan harga yang valid.";
+    if (!price || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      errs.price = "Masukkan harga lebih dari 0.";
+    }
+    const parsedStock = stock.trim() === "" ? 0 : parseDecimalInput(stock);
+    if (!Number.isFinite(parsedStock) || parsedStock < 0) {
+      errs.stock = "Stok tidak boleh negatif.";
+    }
+    const parsedMinStock =
+      minStock.trim() === ""
+        ? settings.defaultMinStock
+        : parseDecimalInput(minStock);
+    if (!Number.isFinite(parsedMinStock) || parsedMinStock < 0) {
+      errs.minStock = "Minimum stok tidak boleh negatif.";
     }
 
     if (Object.keys(errs).length > 0) {
@@ -156,13 +190,10 @@ export default function DataBuahPage() {
     const payload = {
       name: name.trim(),
       category: category as FruitCategory,
-      price: parsedPrice,
+      price: Math.round(parsedPrice),
       unit,
-      stock: parseDecimalInput(stock),
-      minStock:
-        minStock.trim() === ""
-          ? settings.defaultMinStock
-          : parseDecimalInput(minStock),
+      stock: parsedStock,
+      minStock: parsedMinStock,
       image: imagePreview,
     };
 
@@ -403,7 +434,7 @@ export default function DataBuahPage() {
             : "Lengkapi informasi buah baru."
         }
       >
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSubmit} noValidate className="space-y-5">
           {/* Photo Upload Slot */}
           <div className="flex items-center gap-4">
             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-[#CBD6CF] bg-[#F4F8F5] text-[#6D7E74]">
@@ -551,13 +582,26 @@ export default function DataBuahPage() {
                 type="text"
                 inputMode="decimal"
                 value={stock}
-                onChange={(e) => setStock(sanitizeDecimalInput(e.target.value))}
+                onChange={(e) => {
+                  setStock(sanitizeDecimalInput(e.target.value));
+                  setFormErrors((prev) => ({ ...prev, stock: "" }));
+                }}
                 placeholder="Contoh: 12,75"
-                className="h-10 w-full rounded-xl border border-[#DCE4DF] px-3.5 text-sm tabular-nums focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
+                className={`h-10 w-full rounded-xl border px-3.5 text-sm tabular-nums focus:outline-none focus:ring-2 ${
+                  formErrors.stock
+                    ? "border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15"
+                    : "border-[#DCE4DF] focus:border-[#14613B] focus:ring-[#14613B]/15"
+                }`}
               />
-              <p className="mt-1 text-[11px] text-[#7A8B81]">
-                Maks. 2 angka di belakang koma (contoh: 10,25)
-              </p>
+              {formErrors.stock ? (
+                <p className="mt-1 text-xs text-[#DC2626]">
+                  {formErrors.stock}
+                </p>
+              ) : (
+                <p className="mt-1 text-[11px] text-[#7A8B81]">
+                  Maks. 2 angka di belakang koma (contoh: 10,25)
+                </p>
+              )}
             </div>
 
             <div>
@@ -568,12 +612,22 @@ export default function DataBuahPage() {
                 type="text"
                 inputMode="decimal"
                 value={minStock}
-                onChange={(e) =>
-                  setMinStock(sanitizeDecimalInput(e.target.value))
-                }
+                onChange={(e) => {
+                  setMinStock(sanitizeDecimalInput(e.target.value));
+                  setFormErrors((prev) => ({ ...prev, minStock: "" }));
+                }}
                 placeholder="Contoh: 5 atau 2,5"
-                className="h-10 w-full rounded-xl border border-[#DCE4DF] px-3.5 text-sm tabular-nums focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
+                className={`h-10 w-full rounded-xl border px-3.5 text-sm tabular-nums focus:outline-none focus:ring-2 ${
+                  formErrors.minStock
+                    ? "border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15"
+                    : "border-[#DCE4DF] focus:border-[#14613B] focus:ring-[#14613B]/15"
+                }`}
               />
+              {formErrors.minStock && (
+                <p className="mt-1 text-xs text-[#DC2626]">
+                  {formErrors.minStock}
+                </p>
+              )}
             </div>
           </div>
 

@@ -40,9 +40,10 @@ export async function POST(request: Request) {
 
     const items = body.items ?? [];
     const paymentMethod = body.paymentMethod;
-    const amountPaid = Math.round(Number(body.amountPaid ?? 0));
+    const rawAmountPaid = Number(body.amountPaid ?? 0);
+    const amountPaid = Math.round(rawAmountPaid);
 
-    if (items.length === 0) {
+    if (!Array.isArray(items) || items.length === 0) {
       return NextResponse.json(
         { error: "Keranjang belanja kosong." },
         { status: 400 }
@@ -56,10 +57,28 @@ export async function POST(request: Request) {
       );
     }
 
+    if (!Number.isFinite(rawAmountPaid) || amountPaid < 0) {
+      return NextResponse.json(
+        { error: "Nominal pembayaran tidak valid." },
+        { status: 400 }
+      );
+    }
+
     const normalizedItems = items.map((it) => ({
-      fruitId: it.fruitId,
+      fruitId: typeof it.fruitId === "string" ? it.fruitId.trim() : "",
       quantity: roundQuantity(Number(it.quantity)),
     }));
+
+    if (
+      normalizedItems.some(
+        (it) => !it.fruitId || !Number.isFinite(it.quantity) || it.quantity <= 0
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Jumlah item belanja harus lebih dari 0." },
+        { status: 400 }
+      );
+    }
 
     const { data: trxId, error } = await auth.supabase.rpc(
       "create_pos_transaction",

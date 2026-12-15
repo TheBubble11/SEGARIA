@@ -1,12 +1,11 @@
 import { NextResponse } from "next/server";
 import {
   mapDbFruit,
+  parseFruitPayload,
   requireActiveStaff,
   uploadFruitImageIfBase64,
   type DbFruitRow,
 } from "@/lib/server/mappers";
-import { roundQuantity } from "@/lib/format";
-import type { FruitCategory, FruitUnit } from "@/types";
 
 export async function PUT(
   request: Request,
@@ -17,36 +16,25 @@ export async function PUT(
 
   try {
     const { id } = await params;
-    const body = (await request.json()) as {
-      name?: string;
-      category?: FruitCategory;
-      price?: number;
-      unit?: FruitUnit;
-      stock?: number;
-      minStock?: number;
-      image?: string;
-    };
+    const body = (await request.json()) as Record<string, unknown>;
+    const parsed = parseFruitPayload(body);
 
-    const name = (body.name ?? "").trim();
-    const price = Math.round(Number(body.price));
-    if (!name || !body.category || !body.unit || Number.isNaN(price) || price <= 0) {
-      return NextResponse.json(
-        { error: "Data buah belum lengkap atau harga tidak valid." },
-        { status: 400 }
-      );
+    if (!parsed.ok) {
+      return NextResponse.json({ error: parsed.error }, { status: 400 });
     }
 
-    const imageUrl = await uploadFruitImageIfBase64(auth.supabase, body.image);
+    const { name, category, price, unit, stock, minStock, image } = parsed.data;
+    const imageUrl = await uploadFruitImageIfBase64(auth.supabase, image);
 
     const { data, error } = await auth.supabase
       .from("fruits")
       .update({
         name,
-        category: body.category,
+        category,
         price,
-        unit: body.unit,
-        stock: roundQuantity(Math.max(0, Number(body.stock ?? 0))),
-        min_stock: roundQuantity(Math.max(0, Number(body.minStock ?? 5))),
+        unit,
+        stock,
+        min_stock: minStock,
         image_url: imageUrl,
         updated_at: new Date().toISOString(),
       })

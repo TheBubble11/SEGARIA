@@ -13,7 +13,7 @@ import {
 import type { StoreSettings } from "@/types";
 
 export default function PengaturanPage() {
-  const { settings, updateSettings, lastSyncedAt } = useStore();
+  const { settings, updateSettings, lastSyncedAt, showToast } = useStore();
   const [form, setForm] = useState<StoreSettings>(settings);
   const [defaultMinStockInput, setDefaultMinStockInput] = useState(() =>
     formatQuantity(settings.defaultMinStock)
@@ -23,12 +23,32 @@ export default function PengaturanPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
+
+    if (!form.storeName.trim()) {
+      showToast(
+        "Nama toko kosong",
+        "Nama toko wajib diisi sebelum menyimpan pengaturan.",
+        "error"
+      );
+      return;
+    }
+
+    if (!form.enableCash && !form.enableQris) {
+      showToast(
+        "Metode pembayaran kosong",
+        "Minimal satu metode pembayaran (Tunai atau QRIS) harus aktif.",
+        "error"
+      );
+      return;
+    }
+
     const parsedMinStock =
       defaultMinStockInput.trim() === ""
         ? 5
         : parseDecimalInput(defaultMinStockInput);
     const nextForm: StoreSettings = {
       ...form,
+      storeName: form.storeName.trim(),
       defaultMinStock: parsedMinStock,
     };
     setForm(nextForm);

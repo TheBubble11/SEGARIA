@@ -46,6 +46,7 @@ export default function PengelolaanStokPage() {
   const [selectedFruitId, setSelectedFruitId] = useState<string>("");
   const [mode, setMode] = useState<"add" | "subtract" | "set">("add");
   const [amount, setAmount] = useState("10");
+  const [stockError, setStockError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   const effectiveSearch = (search || globalSearch).trim().toLowerCase();
@@ -79,6 +80,7 @@ export default function PengelolaanStokPage() {
     setSelectedFruitId(fruit?.id ?? fruits[0]?.id ?? "");
     setMode("add");
     setAmount("10");
+    setStockError("");
     setModalOpen(true);
   };
 
@@ -96,7 +98,29 @@ export default function PengelolaanStokPage() {
   const handleSaveStock = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedFruitId || isSaving) return;
+    setStockError("");
+
+    if (!amount.trim()) {
+      setStockError("Jumlah stok wajib diisi.");
+      return;
+    }
+
     const val = parseDecimalInput(amount);
+    if (!Number.isFinite(val) || val < 0) {
+      setStockError("Jumlah stok tidak valid.");
+      return;
+    }
+
+    if ((mode === "add" || mode === "subtract") && val <= 0) {
+      setStockError("Jumlah perubahan stok harus lebih dari 0.");
+      return;
+    }
+
+    if (mode === "subtract" && selectedFruit && val > selectedFruit.stock) {
+      setStockError("Jumlah pengurangan melebihi stok saat ini.");
+      return;
+    }
+
     setIsSaving(true);
     try {
       const ok = await updateFruitStock(selectedFruitId, mode, val);
@@ -325,7 +349,7 @@ export default function PengelolaanStokPage() {
             </div>
           </div>
         ) : (
-          <form onSubmit={handleSaveStock} className="space-y-4">
+          <form onSubmit={handleSaveStock} noValidate className="space-y-4">
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-[#233329]">
                 Pilih buah
@@ -358,7 +382,10 @@ export default function PengelolaanStokPage() {
                   <button
                     key={opt.id}
                     type="button"
-                    onClick={() => setMode(opt.id)}
+                    onClick={() => {
+                      setMode(opt.id);
+                      setStockError("");
+                    }}
                     className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       mode === opt.id
                         ? "border-[#14613B] bg-[#E8F5EE] text-[#14613B]"
@@ -378,12 +405,21 @@ export default function PengelolaanStokPage() {
               <input
                 type="text"
                 inputMode="decimal"
-                required
                 value={amount}
-                onChange={(e) => setAmount(sanitizeDecimalInput(e.target.value))}
+                onChange={(e) => {
+                  setAmount(sanitizeDecimalInput(e.target.value));
+                  if (stockError) setStockError("");
+                }}
                 placeholder="Contoh: 10 atau 2,75"
-                className="h-10 w-full rounded-xl border border-[#DCE4DF] px-3.5 text-sm tabular-nums focus:border-[#14613B] focus:outline-none focus:ring-2 focus:ring-[#14613B]/15"
+                className={`h-10 w-full rounded-xl border px-3.5 text-sm tabular-nums focus:outline-none focus:ring-2 ${
+                  stockError
+                    ? "border-[#DC2626] focus:border-[#DC2626] focus:ring-[#DC2626]/15"
+                    : "border-[#DCE4DF] focus:border-[#14613B] focus:ring-[#14613B]/15"
+                }`}
               />
+              {stockError && (
+                <p className="mt-1 text-xs text-[#DC2626]">{stockError}</p>
+              )}
               <p className="mt-1 text-[11px] text-[#7A8B81]">
                 Bebas memasukkan angka hingga 2 angka di belakang koma (contoh: 0,25 atau 1,75).
               </p>

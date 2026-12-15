@@ -32,19 +32,44 @@ export async function PUT(request: Request) {
 
   try {
     const next = (await request.json()) as StoreSettings;
+    const storeName = (next.storeName ?? "").trim();
+    if (!storeName) {
+      return NextResponse.json(
+        { error: "Nama toko wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    const enableCash = Boolean(next.enableCash);
+    const enableQris = Boolean(next.enableQris);
+    if (!enableCash && !enableQris) {
+      return NextResponse.json(
+        { error: "Minimal satu metode pembayaran harus aktif." },
+        { status: 400 }
+      );
+    }
+
+    const rawMinStock = Number(next.defaultMinStock ?? 5);
+    if (!Number.isFinite(rawMinStock) || rawMinStock < 0) {
+      return NextResponse.json(
+        { error: "Batas minimum stok tidak valid." },
+        { status: 400 }
+      );
+    }
+
     const { data, error } = await auth.supabase
       .from("store_settings")
       .update({
-        store_name: next.storeName,
-        store_subtitle: next.storeSubtitle,
-        address: next.address,
-        phone: next.phone,
-        receipt_footer: next.receiptFooter,
-        default_min_stock: roundQuantity(Math.max(0, next.defaultMinStock)),
+        store_name: storeName,
+        store_subtitle: (next.storeSubtitle ?? "").trim(),
+        address: (next.address ?? "").trim(),
+        phone: (next.phone ?? "").trim(),
+        receipt_footer: (next.receiptFooter ?? "").trim(),
+        default_min_stock: roundQuantity(rawMinStock),
         low_stock_alert_enabled: Boolean(next.lowStockAlertEnabled),
-        enable_cash: Boolean(next.enableCash),
-        enable_qris: Boolean(next.enableQris),
-        qris_merchant_name: next.qrisMerchantName,
+        enable_cash: enableCash,
+        enable_qris: enableQris,
+        qris_merchant_name: (next.qrisMerchantName ?? "").trim(),
         updated_at: new Date().toISOString(),
       })
       .eq("id", 1)

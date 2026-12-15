@@ -22,11 +22,42 @@ export async function PUT(
       status?: UserStatus;
     };
 
+    const cleanName = (body.name ?? "").trim();
+    const cleanUsername = (body.username ?? "").trim().toLowerCase();
+
+    if (!cleanName || !cleanUsername) {
+      return NextResponse.json(
+        { error: "Nama lengkap dan username wajib diisi." },
+        { status: 400 }
+      );
+    }
+
+    if (/\s/.test(cleanUsername)) {
+      return NextResponse.json(
+        { error: "Username tidak boleh mengandung spasi." },
+        { status: 400 }
+      );
+    }
+
+    const { data: duplicateUser } = await auth.supabase
+      .from("profiles")
+      .select("id")
+      .ilike("username", cleanUsername)
+      .neq("id", id)
+      .maybeSingle();
+
+    if (duplicateUser) {
+      return NextResponse.json(
+        { error: "Username sudah digunakan." },
+        { status: 409 }
+      );
+    }
+
     const { data, error } = await auth.supabase
       .from("profiles")
       .update({
-        name: (body.name ?? "").trim(),
-        username: (body.username ?? "").trim(),
+        name: cleanName,
+        username: cleanUsername,
         role: body.role === "Admin" ? "Admin" : "Kasir",
         status: body.status === "Aktif" ? "Aktif" : "Nonaktif",
         updated_at: new Date().toISOString(),
