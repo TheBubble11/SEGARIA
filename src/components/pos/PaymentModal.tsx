@@ -22,7 +22,7 @@ interface PaymentModalProps {
 }
 
 /**
- * Receipt and QRIS confirmation dialog for completed frontend transactions.
+ * Payment confirmation & receipt preview modal for Cash and QRIS transactions.
  */
 export function PaymentModal({
   transaction,
@@ -33,20 +33,21 @@ export function PaymentModal({
 }: PaymentModalProps) {
   if (!transaction) return null;
 
-  const needsQrisScan = transaction.paymentMethod === 'QRIS' && !qrisConfirmed;
+  const awaitingQris =
+    transaction.paymentMethod === 'QRIS' && !qrisConfirmed;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[1px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-modal-title"
     >
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl border border-[#EAECEB] bg-white p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#ECF6EE] text-[#306841]">
-              {needsQrisScan ? (
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECF6EE] text-[#306841]">
+              {awaitingQris ? (
                 <QrisIcon className="h-5 w-5" />
               ) : (
                 <CheckCircleIcon className="h-5 w-5" />
@@ -57,7 +58,7 @@ export function PaymentModal({
                 id="payment-modal-title"
                 className="text-[17px] font-bold text-[#1E2420]"
               >
-                {needsQrisScan ? 'Pembayaran QRIS' : 'Pembayaran Berhasil'}
+                {awaitingQris ? 'Pembayaran QRIS' : 'Transaksi Berhasil'}
               </h2>
               <p className="text-[12px] text-[#7A807C]">
                 No. Transaksi {transaction.transactionNumber}
@@ -67,18 +68,18 @@ export function PaymentModal({
 
           <button
             type="button"
-            onClick={onCloseOnly}
-            aria-label="Tutup dialog"
+            onClick={awaitingQris ? onCloseOnly : onFinishNewTransaction}
+            aria-label="Tutup modal"
             className="cursor-pointer rounded-lg p-1.5 text-[#8C928E] transition-colors hover:bg-[#F5F6F5] hover:text-[#1E2420]"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
 
-        {needsQrisScan ? (
+        {awaitingQris ? (
           <div className="mt-5 space-y-4">
-            <div className="flex flex-col items-center rounded-xl border border-[#EAECEB] bg-[#FAFAFA] p-5 text-center">
-              <div className="flex h-36 w-36 items-center justify-center rounded-xl border border-[#E6E8E6] bg-white p-3">
+            <div className="rounded-xl border border-[#EAECEB] bg-[#FAFAFA] p-5 text-center">
+              <div className="mx-auto flex h-32 w-32 items-center justify-center rounded-xl border border-[#E6E8E6] bg-white p-3">
                 <QrisIcon className="h-24 w-24 text-[#1E2420]" />
               </div>
               <p className="mt-3 text-[12.5px] text-[#5A605D]">

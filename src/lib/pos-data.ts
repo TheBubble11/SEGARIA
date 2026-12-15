@@ -106,8 +106,8 @@ export const CATEGORY_OPTIONS: FruitCategory[] = [
 ];
 
 /**
- * Initial 12 fruit products; the first 6 featured items match the reference screen
- * with their exact original images preserved.
+ * Initial 12 fruit products; the first 6 featured items use exact cropped images
+ * extracted directly from the reference design without alteration.
  */
 export const INITIAL_FRUITS: FruitProduct[] = [
   {
@@ -117,7 +117,7 @@ export const INITIAL_FRUITS: FruitProduct[] = [
     pricePerKg: 30000,
     stock: 20,
     stockUnit: 'kg',
-    image: '/images/fruits/apel.jpg',
+    image: '/images/pos/apel.png',
     featured: true,
   },
   {
@@ -127,7 +127,7 @@ export const INITIAL_FRUITS: FruitProduct[] = [
     pricePerKg: 25000,
     stock: 15,
     stockUnit: 'kg',
-    image: '/images/fruits/jeruk.jpg',
+    image: '/images/pos/jeruk.png',
     featured: true,
   },
   {
@@ -137,7 +137,7 @@ export const INITIAL_FRUITS: FruitProduct[] = [
     pricePerKg: 20000,
     stock: 10,
     stockUnit: 'sisir',
-    image: '/images/fruits/pisang.jpg',
+    image: '/images/pos/pisang.png',
     featured: true,
   },
   {
@@ -147,7 +147,7 @@ export const INITIAL_FRUITS: FruitProduct[] = [
     pricePerKg: 35000,
     stock: 3,
     stockUnit: 'kg',
-    image: '/images/fruits/mangga.jpg',
+    image: '/images/pos/mangga.png',
     featured: true,
   },
   {
@@ -157,7 +157,7 @@ export const INITIAL_FRUITS: FruitProduct[] = [
     pricePerKg: 60000,
     stock: 2,
     stockUnit: 'kg',
-    image: '/images/fruits/anggur.jpg',
+    image: '/images/pos/anggur.png',
     featured: true,
   },
   {
@@ -167,7 +167,7 @@ export const INITIAL_FRUITS: FruitProduct[] = [
     pricePerKg: 15000,
     stock: 0,
     stockUnit: 'kg',
-    image: '/images/fruits/semangka.jpg',
+    image: '/images/pos/semangka.png',
     featured: true,
   },
   {

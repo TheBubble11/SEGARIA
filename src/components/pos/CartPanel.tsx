@@ -63,7 +63,7 @@ export function CartPanel({
   };
 
   return (
-    <aside className="flex w-full shrink-0 flex-col border-t border-[#EAECEB] bg-white lg:w-[364px] lg:border-t-0 lg:border-l xl:w-[388px]">
+    <aside className="flex w-full shrink-0 flex-col border-t border-[#EAECEB] bg-white lg:w-[350px] lg:border-t-0 lg:border-l xl:w-[382px]">
       <div className="flex flex-1 flex-col justify-between px-5 py-5 sm:px-6">
         <div>
           {/* Cart Header */}
@@ -72,7 +72,7 @@ export function CartPanel({
               <h2 className="text-[19px] font-bold tracking-tight text-[#1E2420]">
                 Keranjang
               </h2>
-              <span className="inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-[#ECF6EE] px-1.5 text-[11.5px] font-bold text-[#306841] tabular-nums">
+              <span className="inline-flex h-5.5 min-w-5.5 items-center justify-center rounded-full bg-[#ECF6EE] px-1.5 text-[11.5px] font-bold text-[#306843] tabular-nums">
                 {items.length}
               </span>
             </div>
@@ -171,7 +171,7 @@ export function CartPanel({
         </div>
 
         {/* Payment Summary & Actions */}
-        <div className="mt-4 space-y-3 border-t border-[#F1F2F1] pt-3.5">
+        <div className="mt-3 space-y-3 border-t border-[#F1F2F1] pt-3.5">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-[13px]">
               <span className="text-[#8C928E]">Subtotal</span>
@@ -237,7 +237,7 @@ export function CartPanel({
             <span
               className={cn(
                 'text-[17px] font-bold tabular-nums',
-                isCashInsufficient ? 'text-[#C94B4B]' : 'text-[#306841]',
+                isCashInsufficient ? 'text-[#C94B4B]' : 'text-[#306843]',
               )}
             >
               {isCashInsufficient
@@ -247,7 +247,7 @@ export function CartPanel({
           </div>
 
           {/* Metode pembayaran */}
-          <div className="space-y-2.5">
+          <div className="space-y-2">
             <label
               htmlFor="payment-method-select"
               className="block text-[12px] font-medium text-[#6B716D]"
@@ -262,7 +262,7 @@ export function CartPanel({
                 onChange={(e) =>
                   onPaymentMethodChange(e.target.value as PaymentMethod)
                 }
-                className="w-full cursor-pointer appearance-none rounded-xl border border-[#E6E8E6] bg-white px-3.5 py-2.5 pr-9 text-[13.5px] font-medium text-[#1E2420] transition-colors focus:border-[#408254] focus:outline-none"
+                className="w-full cursor-pointer appearance-none rounded-xl border border-[#E6E8E6] bg-white px-3.5 py-2 pr-9 text-[13.5px] font-medium text-[#1E2420] transition-colors focus:border-[#408254] focus:outline-none"
               >
                 <option value="Tunai">Tunai</option>
                 <option value="QRIS">QRIS</option>
@@ -276,9 +276,9 @@ export function CartPanel({
                 onClick={() => onPaymentMethodChange('QRIS')}
                 aria-pressed={paymentMethod === 'QRIS'}
                 className={cn(
-                  'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 text-[12.5px] transition-colors',
+                  'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2 text-[12.5px] transition-colors',
                   paymentMethod === 'QRIS'
-                    ? 'border-[#408254] bg-[#ECF6EE] font-semibold text-[#306841]'
+                    ? 'border-[#3F8350] bg-[#ECF6EE] font-semibold text-[#306843]'
                     : 'border-[#E6E8E6] bg-white font-medium text-[#5A605D] hover:border-[#C9D3CC]',
                 )}
               >
@@ -291,9 +291,9 @@ export function CartPanel({
                 onClick={() => onPaymentMethodChange('Tunai')}
                 aria-pressed={paymentMethod === 'Tunai'}
                 className={cn(
-                  'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2.5 text-[12.5px] transition-colors',
+                  'flex cursor-pointer items-center justify-center gap-2 rounded-xl border py-2 text-[12.5px] transition-colors',
                   paymentMethod === 'Tunai'
-                    ? 'border-[#408254] bg-[#ECF6EE] font-semibold text-[#306841]'
+                    ? 'border-[#3F8350] bg-[#ECF6EE] font-semibold text-[#306843]'
                     : 'border-[#E6E8E6] bg-white font-medium text-[#5A605D] hover:border-[#C9D3CC]',
                 )}
               >
@@ -309,9 +309,9 @@ export function CartPanel({
             disabled={!canPay}
             onClick={onPay}
             className={cn(
-              'w-full rounded-xl py-3 text-center text-[13.5px] font-bold tracking-wide text-white uppercase transition-colors',
+              'w-full rounded-xl py-2.5 text-center text-[13.5px] font-bold tracking-wide text-white uppercase transition-colors',
               canPay
-                ? 'cursor-pointer bg-[#408254] hover:bg-[#367047] active:bg-[#2F633E]'
+                ? 'cursor-pointer bg-[#3F8350] hover:bg-[#367047] active:bg-[#2F633E]'
                 : 'cursor-not-allowed bg-[#A4BEB0]',
             )}
           >
