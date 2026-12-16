@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "node scripts/seed-admin.mjs"
+    "seed": "node scripts/seed-admin.mjs",
+    "test": "node --no-warnings --import ./tests/register-alias.mjs --test tests/*.test.ts",
+    "test:coverage": "node --no-warnings --import ./tests/register-alias.mjs --test --experimental-test-coverage --test-coverage-include=\"src/lib/**\" tests/*.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
