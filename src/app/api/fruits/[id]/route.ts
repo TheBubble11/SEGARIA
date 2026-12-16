@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  InvalidImageError,
   mapDbFruit,
   parseFruitPayload,
   requireActiveStaff,
@@ -44,13 +45,16 @@ export async function PUT(
 
     if (error || !data) {
       return NextResponse.json(
-        { error: error?.message ?? "Gagal memperbarui data buah." },
+        { error: "Gagal memperbarui data buah." },
         { status: 500 }
       );
     }
 
     return NextResponse.json({ fruit: mapDbFruit(data as DbFruitRow) });
-  } catch {
+  } catch (err) {
+    if (err instanceof InvalidImageError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     return NextResponse.json(
       { error: "Payload pembaruan buah tidak valid." },
       { status: 400 }
@@ -69,7 +73,10 @@ export async function DELETE(
   const { error } = await auth.supabase.from("fruits").delete().eq("id", id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal menghapus data buah." },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({ ok: true });

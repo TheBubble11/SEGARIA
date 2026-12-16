@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  createAdminClient,
   mapDbProfile,
   requireAdmin,
   type DbProfileRow,
@@ -24,6 +25,9 @@ export async function PUT(
 
     const cleanName = (body.name ?? "").trim();
     const cleanUsername = (body.username ?? "").trim().toLowerCase();
+    const nextRole: UserRole = body.role === "Admin" ? "Admin" : "Kasir";
+    const nextStatus: UserStatus =
+      body.status === "Aktif" ? "Aktif" : "Nonaktif";
 
     if (!cleanName || !cleanUsername) {
       return NextResponse.json(
@@ -58,8 +62,8 @@ export async function PUT(
       .update({
         name: cleanName,
         username: cleanUsername,
-        role: body.role === "Admin" ? "Admin" : "Kasir",
-        status: body.status === "Aktif" ? "Aktif" : "Nonaktif",
+        role: nextRole,
+        status: nextStatus,
         updated_at: new Date().toISOString(),
       })
       .eq("id", id)
@@ -68,9 +72,18 @@ export async function PUT(
 
     if (error || !data) {
       return NextResponse.json(
-        { error: error?.message ?? "Gagal memperbarui pengguna." },
+        { error: "Gagal memperbarui pengguna." },
         { status: 500 }
       );
+    }
+
+    const adminClient = createAdminClient();
+    if (adminClient) {
+      await adminClient.auth.admin.updateUserById(id, {
+        app_metadata: { role: nextRole },
+        user_metadata: { name: cleanName, username: cleanUsername },
+        ban_duration: nextStatus === "Nonaktif" ? "876000h" : "none",
+      });
     }
 
     return NextResponse.json({ user: mapDbProfile(data as DbProfileRow) });
@@ -100,7 +113,15 @@ export async function DELETE(
   const { error } = await auth.supabase.from("profiles").delete().eq("id", id);
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal menghapus pengguna." },
+      { status: 500 }
+    );
+  }
+
+  const adminClient = createAdminClient();
+  if (adminClient) {
+    await adminClient.auth.admin.deleteUser(id);
   }
 
   return NextResponse.json({ ok: true });

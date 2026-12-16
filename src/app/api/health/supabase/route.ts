@@ -11,18 +11,15 @@ export async function GET() {
 
     if (error) {
       return NextResponse.json(
-        { connected: false, error: error.message },
+        { connected: false, error: "Database unavailable." },
         { status: 500 }
       );
     }
 
     return NextResponse.json({ connected: true });
-  } catch (err) {
+  } catch {
     return NextResponse.json(
-      {
-        connected: false,
-        error: err instanceof Error ? err.message : "Unknown error",
-      },
+      { connected: false, error: "Service unavailable." },
       { status: 500 }
     );
   }

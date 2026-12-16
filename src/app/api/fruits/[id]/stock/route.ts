@@ -90,7 +90,7 @@ export async function PATCH(
 
     if (error || !data) {
       return NextResponse.json(
-        { error: error?.message ?? "Gagal menyimpan stok terbaru." },
+        { error: "Gagal menyimpan stok terbaru." },
         { status: 500 }
       );
     }

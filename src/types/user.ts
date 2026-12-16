@@ -32,23 +32,3 @@ export interface LoginResult {
   user?: User;
   error?: string;
 }
-
-// Mock user data untuk simulasi login
-export const MOCK_USERS: Record<string, User & { password: string }> = {
-  admin: {
-    id: 'usr-001',
-    username: 'admin',
-    name: 'Administrator',
-    role: 'admin',
-    password: 'admin123',
-    createdAt: '2025-01-01T00:00:00.000Z',
-  },
-  kasir: {
-    id: 'usr-002',
-    username: 'kasir',
-    name: 'Kasir Utama',
-    role: 'kasir',
-    password: 'kasir123',
-    createdAt: '2025-01-01T00:00:00.000Z',
-  },
-};

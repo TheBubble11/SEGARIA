@@ -10,6 +10,7 @@ export type LoginFeedbackCode =
   | "INVALID_CREDENTIALS"
   | "ACCOUNT_INACTIVE"
   | "PROFILE_NOT_FOUND"
+  | "RATE_LIMITED"
   | "SERVER_ERROR";
 
 export interface LoginApiResponse {

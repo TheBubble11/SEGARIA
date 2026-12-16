@@ -9,7 +9,6 @@ import {
   useEffect,
 } from "react";
 import type { User, AuthState, LoginCredentials, LoginResult, UserRole } from "@/types/user";
-import { MOCK_USERS } from "@/types/user";
 
 interface AuthContextType extends AuthState {
   login: (credentials: LoginCredentials) => Promise<LoginResult>;
@@ -50,39 +49,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }, 0);
   }, []);
 
-  const login = useCallback(async (credentials: LoginCredentials): Promise<LoginResult> => {
-    setState((prev) => ({ ...prev, isLoading: true }));
-
-    // Simulate network delay
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    const mockUser = MOCK_USERS[credentials.username];
-
-    if (!mockUser) {
-      const result: LoginResult = { success: false, error: "Username tidak ditemukan" };
-      setState((prev) => ({ ...prev, isLoading: false }));
-      return result;
-    }
-
-    if (mockUser.password !== credentials.password) {
-      const result: LoginResult = { success: false, error: "Password salah" };
-      setState((prev) => ({ ...prev, isLoading: false }));
-      return result;
-    }
-
-    // Remove password from user object before storing
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructuring to exclude password
-    const { password: _password, ...userWithoutPassword } = mockUser;
-
-    localStorage.setItem("segaria_user", JSON.stringify(userWithoutPassword));
-
-    setState({
-      user: userWithoutPassword,
-      isAuthenticated: true,
-      isLoading: false,
-    });
-
-    return { success: true, user: userWithoutPassword };
+  const login = useCallback(async (): Promise<LoginResult> => {
+    setState((prev) => ({ ...prev, isLoading: false }));
+    return {
+      success: false,
+      error: "Gunakan halaman login resmi (/login) untuk autentikasi server.",
+    };
   }, []);
 
   // Helper to clear all auth-related localStorage items

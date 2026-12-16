@@ -1,15 +1,14 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import {
+  createAdminClient,
   mapDbProfile,
-  requireActiveStaff,
   requireAdmin,
   type DbProfileRow,
 } from "@/lib/server/mappers";
 import type { UserRole, UserStatus } from "@/types";
 
 export async function GET() {
-  const auth = await requireActiveStaff();
+  const auth = await requireAdmin();
   if (auth.errorResponse) return auth.errorResponse;
 
   const { data, error } = await auth.supabase
@@ -18,7 +17,10 @@ export async function GET() {
     .order("created_at", { ascending: true });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memuat daftar pengguna." },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({
@@ -60,10 +62,18 @@ export async function POST(request: Request) {
       );
     }
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       return NextResponse.json(
-        { error: "Password minimal 6 karakter." },
+        { error: "Password minimal 8 karakter." },
         { status: 400 }
+      );
+    }
+
+    const adminClient = createAdminClient();
+    if (!adminClient) {
+      return NextResponse.json(
+        { error: "Konfigurasi server admin belum lengkap." },
+        { status: 500 }
       );
     }
 
@@ -84,60 +94,27 @@ export async function POST(request: Request) {
       ? cleanUsername
       : `${cleanUsername}@segaria.com`;
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const secretKey =
-      process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
-
-    let newUserId: string | null = null;
-
-    if (secretKey) {
-      const adminClient = createSupabaseClient(supabaseUrl, secretKey, {
-        auth: { autoRefreshToken: false, persistSession: false },
+    const { data: created, error: createError } =
+      await adminClient.auth.admin.createUser({
+        email,
+        password,
+        email_confirm: true,
+        app_metadata: { role },
+        user_metadata: { name, username: cleanUsername },
+        ban_duration: status === "Nonaktif" ? "876000h" : "none",
       });
-      const { data: created, error: createError } =
-        await adminClient.auth.admin.createUser({
-          email,
-          password,
-          email_confirm: true,
-          app_metadata: { role },
-          user_metadata: { name, username: cleanUsername },
-        });
 
-      if (createError || !created.user) {
-        return NextResponse.json(
-          {
-            error:
-              createError?.message ?? "Gagal membuat akun di Supabase Auth.",
-          },
-          { status: 400 }
-        );
-      }
-      newUserId = created.user.id;
-    } else {
-      const anonClient = createSupabaseClient(
-        supabaseUrl,
-        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-        { auth: { autoRefreshToken: false, persistSession: false } }
+    if (createError || !created.user) {
+      return NextResponse.json(
+        { error: "Gagal membuat akun pengguna baru." },
+        { status: 400 }
       );
-      const { data: signedUp, error: signUpError } =
-        await anonClient.auth.signUp({ email, password });
-
-      if (signUpError || !signedUp.user) {
-        return NextResponse.json(
-          {
-            error:
-              signUpError?.message ?? "Gagal mendaftarkan akun pengguna baru.",
-          },
-          { status: 400 }
-        );
-      }
-      newUserId = signedUp.user.id;
     }
 
     const { data: profileRow, error: profileError } = await auth.supabase
       .from("profiles")
       .insert({
-        id: newUserId,
+        id: created.user.id,
         name,
         username: cleanUsername,
         role,
@@ -147,8 +124,9 @@ export async function POST(request: Request) {
       .single();
 
     if (profileError || !profileRow) {
+      await adminClient.auth.admin.deleteUser(created.user.id);
       return NextResponse.json(
-        { error: profileError?.message ?? "Gagal menyimpan profil pengguna." },
+        { error: "Gagal menyimpan profil pengguna." },
         { status: 500 }
       );
     }

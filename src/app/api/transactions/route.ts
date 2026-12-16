@@ -19,7 +19,10 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memuat riwayat transaksi." },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({
@@ -110,7 +113,7 @@ export async function POST(request: Request) {
 
     if (trxRes.error || !trxRes.data) {
       return NextResponse.json(
-        { error: trxRes.error?.message ?? "Gagal mengambil detail struk." },
+        { error: "Gagal mengambil detail struk." },
         { status: 500 }
       );
     }

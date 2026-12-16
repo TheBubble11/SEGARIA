@@ -1,13 +1,40 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { mapDbSettings, requireAdmin } from "@/lib/server/mappers";
+import {
+  mapDbSettings,
+  requireActiveStaff,
+  requireAdmin,
+} from "@/lib/server/mappers";
 import { INITIAL_SETTINGS } from "@/lib/mock-data";
 import { roundQuantity } from "@/lib/format";
 import type { StoreSettings } from "@/types";
 
 export async function GET() {
   try {
-    const supabase = await createClient();
+    const auth = await requireActiveStaff();
+    const supabase = auth.supabase ?? (await createClient());
+
+    if (auth.errorResponse) {
+      const { data } = await supabase
+        .from("store_settings")
+        .select("store_name, store_subtitle")
+        .eq("id", 1)
+        .maybeSingle();
+
+      return NextResponse.json({
+        settings: {
+          ...INITIAL_SETTINGS,
+          storeName: String(data?.store_name ?? INITIAL_SETTINGS.storeName),
+          storeSubtitle: String(
+            data?.store_subtitle ?? INITIAL_SETTINGS.storeSubtitle
+          ),
+          address: "",
+          phone: "",
+          qrisMerchantName: "",
+        },
+      });
+    }
+
     const { data, error } = await supabase
       .from("store_settings")
       .select("*")
@@ -78,7 +105,7 @@ export async function PUT(request: Request) {
 
     if (error || !data) {
       return NextResponse.json(
-        { error: error?.message ?? "Gagal memperbarui pengaturan toko." },
+        { error: "Gagal memperbarui pengaturan toko." },
         { status: 500 }
       );
     }

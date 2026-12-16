@@ -2,11 +2,13 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   formatIsoTimestamp,
+  InvalidImageError,
   mapDbFruit,
   mapDbProfile,
   mapDbSettings,
   mapDbTransaction,
   parseFruitPayload,
+  uploadFruitImageIfBase64,
 } from "@/lib/server/mappers";
 
 describe("server/mappers.ts (Validation & DB Row Mapping)", () => {
@@ -138,5 +140,23 @@ describe("server/mappers.ts (Validation & DB Row Mapping)", () => {
     assert.equal(settings.lowStockAlertEnabled, true);
     assert.equal(settings.enableCash, true);
     assert.equal(settings.enableQris, true);
+  });
+
+  it("uploadFruitImageIfBase64 validates URLs and rejects disallowed MIME types", async () => {
+    const mockSupabase = {} as never;
+    assert.equal(await uploadFruitImageIfBase64(mockSupabase, undefined), null);
+    assert.equal(await uploadFruitImageIfBase64(mockSupabase, "   "), null);
+    assert.equal(
+      await uploadFruitImageIfBase64(mockSupabase, "/images/fruits/apel.jpg"),
+      "/images/fruits/apel.jpg"
+    );
+    await assert.rejects(
+      () => uploadFruitImageIfBase64(mockSupabase, "http://insecure.local/a.jpg"),
+      InvalidImageError
+    );
+    await assert.rejects(
+      () => uploadFruitImageIfBase64(mockSupabase, "data:image/svg+xml;base64,PHN2Zz4="),
+      InvalidImageError
+    );
   });
 });

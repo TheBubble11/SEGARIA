@@ -9,6 +9,10 @@ import {
   validateLoginInput,
   type LoginApiResponse,
 } from "@/lib/auth-validation";
+import { checkRateLimit, getClientIp } from "@/lib/server/rate-limit";
+
+const LOGIN_RATE_LIMIT = 10;
+const LOGIN_WINDOW_MS = 15 * 60 * 1000; // 15 menit
 
 async function checkAccountExists(
   supabase: SupabaseClient,
@@ -98,6 +102,23 @@ async function checkAccountExists(
 
 export async function POST(request: Request) {
   try {
+    const clientIp = getClientIp(request);
+    const ipLimit = checkRateLimit(
+      `login:ip:${clientIp}`,
+      LOGIN_RATE_LIMIT * 2,
+      LOGIN_WINDOW_MS
+    );
+    if (!ipLimit.allowed) {
+      const payload: LoginApiResponse = {
+        code: "RATE_LIMITED",
+        error: `Terlalu banyak percobaan login. Coba lagi dalam ${ipLimit.retryAfterSeconds} detik.`,
+      };
+      return NextResponse.json(payload, {
+        status: 429,
+        headers: { "Retry-After": String(ipLimit.retryAfterSeconds) },
+      });
+    }
+
     const body = (await request.json()) as {
       identifier?: string;
       password?: string;
@@ -114,6 +135,22 @@ export async function POST(request: Request) {
 
     const { identifier, email, usernameCandidate } = validation;
     const password = body.password ?? "";
+
+    const accountLimit = checkRateLimit(
+      `login:acct:${clientIp}:${email}`,
+      LOGIN_RATE_LIMIT,
+      LOGIN_WINDOW_MS
+    );
+    if (!accountLimit.allowed) {
+      const payload: LoginApiResponse = {
+        code: "RATE_LIMITED",
+        error: `Terlalu banyak percobaan login. Coba lagi dalam ${accountLimit.retryAfterSeconds} detik.`,
+      };
+      return NextResponse.json(payload, {
+        status: 429,
+        headers: { "Retry-After": String(accountLimit.retryAfterSeconds) },
+      });
+    }
 
     const supabase = await createClient();
     const { data, error } = await supabase.auth.signInWithPassword({

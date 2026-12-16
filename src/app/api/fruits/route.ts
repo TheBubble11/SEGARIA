@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import {
+  InvalidImageError,
   mapDbFruit,
   parseFruitPayload,
   requireActiveStaff,
@@ -17,7 +18,10 @@ export async function GET() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json(
+      { error: "Gagal memuat daftar buah." },
+      { status: 500 }
+    );
   }
 
   return NextResponse.json({
@@ -56,7 +60,7 @@ export async function POST(request: Request) {
 
     if (error || !data) {
       return NextResponse.json(
-        { error: error?.message ?? "Gagal menambahkan buah." },
+        { error: "Gagal menambahkan buah." },
         { status: 500 }
       );
     }
@@ -65,7 +69,10 @@ export async function POST(request: Request) {
       { fruit: mapDbFruit(data as DbFruitRow) },
       { status: 201 }
     );
-  } catch {
+  } catch (err) {
+    if (err instanceof InvalidImageError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
     return NextResponse.json(
       { error: "Payload data buah tidak valid." },
       { status: 400 }

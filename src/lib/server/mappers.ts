@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import {
+  createClient as createSupabaseClient,
+  type SupabaseClient,
+} from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getInitials, roundQuantity } from "@/lib/format";
 import type {
@@ -155,21 +158,62 @@ export function mapDbSettings(data: Record<string, unknown>): StoreSettings {
   };
 }
 
+export function createAdminClient(): SupabaseClient | null {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const secretKey =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!supabaseUrl || !secretKey) {
+    return null;
+  }
+
+  return createSupabaseClient(supabaseUrl, secretKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
+
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+]);
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
+
+export class InvalidImageError extends Error {}
+
 export async function uploadFruitImageIfBase64(
   supabase: SupabaseClient,
   image: string | undefined
 ): Promise<string | null> {
   if (!image) return null;
-  if (!image.startsWith("data:image/")) return image;
+  const trimmed = image.trim();
+  if (!trimmed) return null;
 
-  const match = image.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-  if (!match) return image;
+  if (!trimmed.startsWith("data:")) {
+    if (trimmed.startsWith("https://") || trimmed.startsWith("/images/")) {
+      return trimmed;
+    }
+    throw new InvalidImageError("URL gambar tidak valid.");
+  }
 
-  const contentType = match[1];
-  const base64Data = match[2];
-  const ext = contentType.split("/")[1]?.replace("jpeg", "jpg") || "jpg";
-  const bytes = Buffer.from(base64Data, "base64");
+  const match = trimmed.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) {
+    throw new InvalidImageError("Format gambar base64 tidak valid.");
+  }
 
+  const contentType = match[1].toLowerCase();
+  if (!ALLOWED_IMAGE_MIME_TYPES.has(contentType)) {
+    throw new InvalidImageError(
+      "Tipe gambar harus berupa JPEG, PNG, atau WebP."
+    );
+  }
+
+  const bytes = Buffer.from(match[2], "base64");
+  if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) {
+    throw new InvalidImageError("Ukuran gambar maksimal 5 MB.");
+  }
+
+  const ext = contentType === "image/jpeg" ? "jpg" : contentType.split("/")[1];
   const filePath = `fruit-${Date.now()}-${Math.random()
     .toString(36)
     .slice(2, 7)}.${ext}`;
@@ -179,7 +223,7 @@ export async function uploadFruitImageIfBase64(
     .upload(filePath, bytes, { contentType, upsert: true });
 
   if (error) {
-    return image;
+    throw new Error("Gagal mengunggah gambar buah.");
   }
 
   const { data } = supabase.storage.from("fruit-images").getPublicUrl(filePath);

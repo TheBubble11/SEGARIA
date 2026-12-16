@@ -124,7 +124,7 @@ export default function LoginForm() {
 
       <div className="mt-8 pt-6 border-t border-zinc-100 dark:border-zinc-800 text-center">
         <p className="text-xs text-zinc-400 dark:text-zinc-500">
-          Demo Kredensial: Admin (<code className="bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">admin</code> / <code className="bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">admin123</code>) | Kasir (<code className="bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">kasir</code> / <code className="bg-zinc-100 dark:bg-zinc-800 px-1 py-0.5 rounded">kasir123</code>)
+          Akses khusus staf terdaftar SEGARIA.
         </p>
       </div>
     </div>
